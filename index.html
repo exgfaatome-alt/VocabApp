@@ -2,6 +2,8 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
+  <!-- 只允許本站檔案與 Gemini API；其他連線與內嵌程式碼一律封鎖 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>我的英文單字本</title>
 
@@ -17,92 +19,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
 
-  <style>
-    :root {
-      --bg-primary: #FAFAFA;
-      --text-primary: #1E1E1E;
-      --card-mist: #EFEFEF;
-      --safe-top: env(safe-area-inset-top, 0px);
-      --safe-bottom: env(safe-area-inset-bottom, 20px);
-    }
-
-    * {
-      -webkit-tap-highlight-color: transparent;
-      box-sizing: border-box;
-    }
-
-    body {
-      background-color: var(--bg-primary);
-      color: var(--text-primary);
-      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "SF Pro Text", "Helvetica Neue", sans-serif;
-      margin: 0;
-      padding: 0;
-      overflow-x: hidden;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    /* 防止 iOS Safari 點擊輸入框時自動放大畫面（必須 >= 16px） */
-    input, textarea, select {
-      font-size: 16px !important;
-    }
-
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-
-    .header-safe {
-      padding-top: calc(var(--safe-top) + 12px);
-    }
-
-    .footer-safe {
-      padding-bottom: calc(var(--safe-bottom) + 8px);
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .animate-fade-in {
-      animation: fadeIn 0.24s ease-out forwards;
-    }
-
-    @keyframes pulseDot {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.35; }
-    }
-    .animate-pulse-dot {
-      animation: pulseDot 1.4s infinite ease-in-out;
-    }
-
-    /* 側邊安全區（iPhone 橫向） */
-    header, main, nav {
-      padding-left: max(16px, env(safe-area-inset-left, 0px)) !important;
-      padding-right: max(16px, env(safe-area-inset-right, 0px)) !important;
-    }
-    button { touch-action: manipulation; }
-
-    /* 已安裝為 App 時不再顯示安裝教學 */
-    @media (display-mode: standalone) {
-      #btnOpenInstall { display: none; }
-    }
-
-    /* iPad / Mac：雙欄版面 */
-    @media (min-width: 820px) {
-      #viewPractice:not(.hidden), #viewVocab:not(.hidden) {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-        gap: 24px;
-        align-items: start;
-      }
-      main { max-width: calc(56rem + 32px) !important; }
-      #viewPractice > *, #viewVocab > * { margin-top: 0 !important; }
-    }
-  </style>
-  <style>*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.container{width:100%}@media (min-width:640px){.container{max-width:640px}}@media (min-width:768px){.container{max-width:768px}}@media (min-width:1024px){.container{max-width:1024px}}@media (min-width:1280px){.container{max-width:1280px}}@media (min-width:1536px){.container{max-width:1536px}}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.bottom-0{bottom:0}.left-0{left:0}.left-1\/2{left:50%}.right-0{right:0}.right-1\.5{right:.375rem}.top-0{top:0}.top-1\.5{top:.375rem}.top-16{top:4rem}.z-30{z-index:30}.z-50{z-index:50}.col-span-1{grid-column:span 1/span 1}.col-span-2{grid-column:span 2/span 2}.mx-auto{margin-left:auto;margin-right:auto}.mb-0\.5{margin-bottom:.125rem}.mb-1{margin-bottom:.25rem}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-1\.5{margin-top:.375rem}.block{display:block}.flex{display:flex}.grid{display:grid}.contents{display:contents}.hidden{display:none}.h-2{height:.5rem}.h-3\.5{height:.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.max-h-\[88vh\]{max-height:88vh}.min-h-screen{min-height:100vh}.w-2{width:.5rem}.w-20{width:5rem}.w-3\.5{width:.875rem}.w-4{width:1rem}.w-44{width:11rem}.w-5{width:1.25rem}.w-full{width:100%}.min-w-0{min-width:0}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%}.-translate-x-1\/2,.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.resize-none{resize:none}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.space-y-0\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.125rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem*var(--tw-space-y-reverse))}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.overflow-y-auto{overflow-y:auto}.whitespace-nowrap{white-space:nowrap}.whitespace-pre-line{white-space:pre-line}.break-words{overflow-wrap:break-word}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-md{border-radius:.375rem}.rounded-xl{border-radius:.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-black\/10{border-color:rgba(0,0,0,.1)}.border-black\/5{border-color:rgba(0,0,0,.05)}.bg-\[\#1E1E1E\]{--tw-bg-opacity:1;background-color:rgb(30 30 30/var(--tw-bg-opacity,1))}.bg-\[\#EFEFEF\]{--tw-bg-opacity:1;background-color:rgb(239 239 239/var(--tw-bg-opacity,1))}.bg-\[\#FAFAFA\]{--tw-bg-opacity:1;background-color:rgb(250 250 250/var(--tw-bg-opacity,1))}.bg-\[\#FAFAFA\]\/90{background-color:hsla(0,0%,98%,.9)}.bg-\[\#FAFAFA\]\/95{background-color:hsla(0,0%,98%,.95)}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11/var(--tw-bg-opacity,1))}.bg-black\/40{background-color:rgba(0,0,0,.4)}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.p-1{padding:.25rem}.p-1\.5{padding:.375rem}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-8{padding:2rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-3\.5{padding-top:.875rem;padding-bottom:.875rem}.pb-2{padding-bottom:.5rem}.pb-28{padding-bottom:7rem}.pb-3{padding-bottom:.75rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.pt-3{padding-top:.75rem}.text-center{text-align:center}.text-\[11px\]{font-size:11px}.text-\[12px\]{font-size:12px}.text-\[13px\]{font-size:13px}.text-\[14px\]{font-size:14px}.text-\[15px\]{font-size:15px}.text-\[16px\]{font-size:16px}.text-\[17px\]{font-size:17px}.text-\[26px\]{font-size:26px}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.tracking-tight{letter-spacing:-.025em}.tracking-wider{letter-spacing:.05em}.text-\[\#1E1E1E\]{--tw-text-opacity:1;color:rgb(30 30 30/var(--tw-text-opacity,1))}.text-\[\#333\]{--tw-text-opacity:1;color:rgb(51 51 51/var(--tw-text-opacity,1))}.text-\[\#444\]{--tw-text-opacity:1;color:rgb(68 68 68/var(--tw-text-opacity,1))}.text-\[\#555\]{--tw-text-opacity:1;color:rgb(85 85 85/var(--tw-text-opacity,1))}.text-\[\#666\]{--tw-text-opacity:1;color:rgb(102 102 102/var(--tw-text-opacity,1))}.text-\[\#777\]{--tw-text-opacity:1;color:rgb(119 119 119/var(--tw-text-opacity,1))}.text-\[\#888\]{--tw-text-opacity:1;color:rgb(136 136 136/var(--tw-text-opacity,1))}.text-\[\#999\]{--tw-text-opacity:1;color:rgb(153 153 153/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.underline{text-decoration-line:underline}.line-through{text-decoration-line:line-through}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-0{opacity:0}.opacity-70{opacity:.7}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-lg,.shadow-xl{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color)}.shadow-xs{--tw-shadow:0 1px 2px 0 rgba(0,0,0,.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px)}.backdrop-blur-md,.backdrop-blur-xs{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-xs{--tw-backdrop-blur:blur(4px)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.duration-200{transition-duration:.2s}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}.hover\:bg-\[\#E2E2E2\]:hover{--tw-bg-opacity:1;background-color:rgb(226 226 226/var(--tw-bg-opacity,1))}.hover\:bg-\[\#EFEFEF\]:hover{--tw-bg-opacity:1;background-color:rgb(239 239 239/var(--tw-bg-opacity,1))}.hover\:bg-black:hover{--tw-bg-opacity:1;background-color:rgb(0 0 0/var(--tw-bg-opacity,1))}.hover\:bg-red-50:hover{--tw-bg-opacity:1;background-color:rgb(254 242 242/var(--tw-bg-opacity,1))}.hover\:text-red-600:hover{--tw-text-opacity:1;color:rgb(220 38 38/var(--tw-text-opacity,1))}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.focus\:ring-\[\#1E1E1E\]:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(30 30 30/var(--tw-ring-opacity,1))}.active\:scale-90:active{--tw-scale-x:.9;--tw-scale-y:.9}.active\:scale-90:active,.active\:scale-95:active{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95}.active\:scale-\[0\.98\]:active{--tw-scale-x:0.98;--tw-scale-y:0.98;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width:640px){.sm\:items-center{align-items:center}}@media (min-width:820px){.min-\[820px\]\:max-w-4xl{max-width:56rem}}</style>
+  <link rel="stylesheet" href="app.css" />
 </head>
 <body class="bg-[#FAFAFA] text-[#1E1E1E] min-h-screen flex flex-col">
 
@@ -135,6 +52,15 @@
 
   <!-- 主要內容區 -->
   <main class="flex-1 max-w-md min-[820px]:max-w-4xl w-full mx-auto px-4 pt-3 pb-28 space-y-5">
+
+    <!-- 備份提醒 -->
+    <div id="backupReminder" class="hidden bg-white rounded-2xl p-3.5 border border-black/10 space-y-2.5">
+      <p id="backupReminderText" class="text-[13px] text-[#1E1E1E] leading-relaxed"></p>
+      <div class="flex gap-2">
+        <button id="btnReminderExport" class="px-3.5 py-2 rounded-full bg-[#1E1E1E] text-white text-[12px] font-semibold active:scale-95 transition">立即匯出備份</button>
+        <button id="btnReminderLater" class="px-3.5 py-2 rounded-full bg-[#EFEFEF] text-[#1E1E1E] text-[12px] font-semibold active:scale-95 transition">過幾天再說</button>
+      </div>
+    </div>
 
     <!-- ==================== 視圖 1：今日練習（每日一字 + AI 造句批改） ==================== -->
     <div id="viewPractice" class="space-y-5 animate-fade-in">
@@ -214,7 +140,7 @@
               <button id="btnClearSentence" class="text-[11px] text-[#777] underline">清空</button>
             </div>
             <textarea
-              id="sentenceInput"
+              id="sentenceInput" maxlength="2000"
               rows="3"
               placeholder="試著用上方單字寫一個英文句子..."
               class="w-full bg-white rounded-2xl p-3.5 text-[#1E1E1E] border border-black/10 outline-none focus:ring-2 focus:ring-[#1E1E1E] leading-relaxed resize-none"
@@ -281,7 +207,7 @@
         <div class="space-y-2.5">
           <div>
             <input
-              id="newWordInput"
+              id="newWordInput" maxlength="200"
               type="text"
               placeholder="輸入英文單字或片語（例如：worthwhile）"
               autocomplete="off"
@@ -301,7 +227,7 @@
               <option value="phr.">phr. 片語</option>
             </select>
             <input
-              id="newMeaningInput"
+              id="newMeaningInput" maxlength="1000"
               type="text"
               placeholder="中文意思（選填，可留空用 AI 補全）"
               class="col-span-2 bg-white rounded-xl px-3.5 py-2.5 text-[#1E1E1E] border border-black/10 outline-none focus:ring-2 focus:ring-[#1E1E1E]"
@@ -309,7 +235,7 @@
           </div>
 
           <input
-            id="newNoteInput"
+            id="newNoteInput" maxlength="2000"
             type="text"
             placeholder="補充筆記或搭配詞（選填）"
             class="w-full bg-white rounded-xl px-3.5 py-2 text-[#1E1E1E] border border-black/10 outline-none focus:ring-2 focus:ring-[#1E1E1E]"
@@ -375,16 +301,29 @@
           <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="text-[11px] underline text-[#555]">免費取得 Key ↗</a>
         </div>
         <p class="text-[12px] text-[#666] leading-relaxed">
-          金鑰僅儲存在你這台裝置本機中。填入後即可享有精準文法診斷、語氣分析與道地改寫；若未填寫則會使用內建離線基礎檢查。
+          金鑰會以你自訂的密碼加密後存在這台裝置，每次開啟 App 後第一次使用 AI 時需輸入密碼。忘記密碼無法找回，只能清除後重新貼上金鑰。未設定時使用離線基礎檢查。
         </p>
         <input
           id="geminiApiKeyInput"
           type="password"
-          placeholder="貼上你的 AIzaSy... 金鑰"
+          placeholder="貼上你的 API 金鑰"
+          autocomplete="off"
           class="w-full bg-white rounded-xl px-3 py-2 text-[#1E1E1E] border border-black/10 outline-none"
         />
+        <input
+          id="newPassInput"
+          type="password"
+          autocomplete="off"
+          aria-label="自訂密碼"
+          placeholder="自訂密碼（至少 8 個字元）"
+          class="w-full bg-white rounded-xl px-3 py-2 text-[#1E1E1E] border border-black/10 outline-none"
+        />
+        <p id="keyStatus" class="text-[12px] font-medium text-[#1E1E1E]"></p>
         <button id="btnSaveApiKey" class="w-full py-2.5 rounded-xl bg-[#1E1E1E] text-white text-[13px] font-semibold active:scale-[0.98] transition">
-          儲存 API 設定
+          加密並儲存金鑰
+        </button>
+        <button id="btnClearKey" class="hidden w-full py-2.5 rounded-xl bg-white border border-black/10 text-red-600 text-[13px] font-semibold active:scale-[0.98] transition">
+          清除金鑰
         </button>
       </div>
 
@@ -409,6 +348,7 @@
             貼上還原資料
           </button>
         </div>
+        <button id="btnUndoRestore" class="hidden w-full py-2.5 px-3 rounded-xl bg-white border border-black/10 text-[12px] font-semibold active:scale-95 transition"></button>
         <div id="importBoxArea" class="hidden space-y-2 pt-1">
           <textarea id="importJsonText" rows="3" placeholder="在此貼上先前備份的 JSON 文字..." class="w-full bg-white rounded-xl p-2.5 text-[#1E1E1E] border border-black/10 outline-none"></textarea>
           <button id="btnConfirmImport" class="w-full py-2 rounded-xl bg-[#1E1E1E] text-white text-[12px] font-semibold">確認還原單字庫</button>
@@ -453,6 +393,19 @@
     </div>
   </div>
 
+  <!-- 彈窗 3：確認與解鎖 -->
+  <div id="modalAsk" role="dialog" aria-modal="true" aria-labelledby="askTitle" class="fixed inset-0 z-50 hidden bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-5 space-y-3 shadow-xl animate-fade-in">
+      <h3 id="askTitle" class="text-[16px] font-semibold"></h3>
+      <p id="askBody" class="text-[13px] text-[#444] leading-relaxed whitespace-pre-line"></p>
+      <input id="askInput" type="password" autocomplete="off" aria-label="密碼" placeholder="輸入密碼" class="hidden w-full bg-[#FAFAFA] rounded-xl px-3 py-2.5 text-[#1E1E1E] border border-black/10 outline-none focus:ring-2 focus:ring-[#1E1E1E]" />
+      <p id="askError" role="alert" class="hidden text-[12px] font-medium text-red-600"></p>
+      <button id="askOk" class="w-full py-3 rounded-2xl text-white text-[14px] font-semibold active:scale-[0.98] transition"></button>
+      <button id="askAlt" class="hidden w-full py-2.5 rounded-2xl bg-[#EFEFEF] text-[#1E1E1E] text-[13px] font-semibold active:scale-[0.98] transition"></button>
+      <button id="askCancel" class="w-full py-2 text-[13px] text-[#555]">取消</button>
+    </div>
+  </div>
+
   <!-- Toast 輕量提示框（取代 alert） -->
   <div id="toastBox" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
     <div id="toastMsg" class="px-4 py-2 rounded-full bg-[#1E1E1E] text-white text-[13px] font-medium shadow-lg whitespace-nowrap">
@@ -460,844 +413,6 @@
     </div>
   </div>
 
-  <script>
-    /**
-     * 我的英文單字本 - 核心應用程式邏輯
-     * 包含：
-     * 1. 本機單字資料庫管理 (localStorage)
-     * 2. 每日一字智慧抽選 (每日固定一字 + 隨時再抽一字)
-     * 3. Gemini API 智慧文法批改（含指數退避重試與離線基礎備援）
-     * 4. iOS Web Speech API 英文朗讀
-     */
-
-    const GEMINI_MODEL = 'gemini-3.5-flash-lite';
-
-    const STORAGE_KEYS = {
-      WORDS: 'my_vocab_coach_words_v1',
-      DAILY: 'my_vocab_coach_daily_v1',
-      API_KEY: 'my_vocab_coach_gemini_key_v1'
-    };
-
-    // 預設精選單字（初次使用時自動載入，方便立即體驗）
-    const INITIAL_WORDS = [
-      {
-        id: 'w-init-1',
-        word: 'worthwhile',
-        pos: 'adj.',
-        meaning: '值得花時間（或精力）的',
-        note: '常用句型：It is worthwhile to do sth / doing sth',
-        createdAt: Date.now() - 300000,
-        sentences: [
-          {
-            original: 'Learning a new language takes time, but it is definitely worthwhile.',
-            corrected: 'Learning a new language takes time, but it is definitely worthwhile.',
-            feedback: '文法與語意非常自然道地！',
-            date: '範例造句'
-          }
-        ]
-      },
-      {
-        id: 'w-init-2',
-        word: 'witty',
-        pos: 'adj.',
-        meaning: '機智風趣的、妙語如珠的',
-        note: '比 funny 更有「聰明、反應快」的含意',
-        createdAt: Date.now() - 200000,
-        sentences: []
-      },
-      {
-        id: 'w-init-3',
-        word: "lift one's spirits",
-        pos: 'phr.',
-        meaning: '振奮某人的精神、讓心情變好',
-        note: 'spirit 作為「情緒、心情」時通常用複數 spirits',
-        createdAt: Date.now() - 100000,
-        sentences: []
-      }
-    ];
-
-    const state = {
-      words: [],
-      dailyWordId: null,
-      selectedWordId: null,
-      apiKey: '',
-      lastCorrection: null,
-      searchQuery: ''
-    };
-
-    // 輕量提示框
-    function showToast(msg) {
-      const box = document.getElementById('toastBox');
-      const text = document.getElementById('toastMsg');
-      text.textContent = msg;
-      box.classList.remove('opacity-0');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => {
-        box.classList.add('opacity-0');
-      }, 2400);
-    }
-
-    // 取得今天日期字串 (YYYY-MM-DD)
-    function getTodayDateString() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-
-    // iOS 英文發音朗讀
-    function speakEnglish(text) {
-      if (!text) return;
-      if (!('speechSynthesis' in window)) {
-        showToast('此瀏覽器不支援語音朗讀');
-        return;
-      }
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'en-US';
-      utterance.rate = 0.92;
-      window.speechSynthesis.speak(utterance);
-    }
-
-    // 從 localStorage 載入資料
-    function loadAppState() {
-      try {
-        const rawWords = localStorage.getItem(STORAGE_KEYS.WORDS);
-        if (rawWords) {
-          state.words = JSON.parse(rawWords);
-        } else {
-          state.words = [...INITIAL_WORDS];
-          saveWordsToStorage();
-        }
-      } catch (e) {
-        state.words = [...INITIAL_WORDS];
-      }
-
-      state.apiKey = localStorage.getItem(STORAGE_KEYS.API_KEY) || '';
-      document.getElementById('geminiApiKeyInput').value = state.apiKey;
-      updateApiIndicator();
-
-      // 決定今日單字
-      initDailyWord(false);
-    }
-
-    // 儲存單字庫到本機
-    function saveWordsToStorage() {
-      try {
-        localStorage.setItem(STORAGE_KEYS.WORDS, JSON.stringify(state.words));
-      } catch (e) {
-        showToast('本機儲存空間已滿，請先匯出備份');
-      }
-      updateWordCountBadge();
-    }
-
-    function updateWordCountBadge() {
-      document.getElementById('wordCountBadge').textContent = `已存 ${state.words.length} 字`;
-    }
-
-    function updateApiIndicator() {
-      const dot = document.getElementById('apiStatusDot');
-      const tag = document.getElementById('aiModeTag');
-      if (state.apiKey.trim()) {
-        dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-emerald-500';
-        tag.textContent = 'Gemini AI 批改已啟用';
-        tag.className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#1E1E1E] text-white';
-      } else {
-        dot.className = 'absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500 animate-pulse-dot';
-        tag.textContent = '離線基礎檢查（點右上設定 AI）';
-        tag.className = 'text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#EFEFEF] text-[#555]';
-      }
-    }
-
-    // ==================== 區域三：每日一字邏輯 ====================
-    function initDailyWord(forceNewRandom = false) {
-      document.getElementById('todayDateLabel').textContent = getTodayDateString();
-
-      if (state.words.length === 0) {
-        state.dailyWordId = null;
-        renderDailyCard();
-        return;
-      }
-
-      const today = getTodayDateString();
-      let savedDaily = null;
-      try {
-        savedDaily = JSON.parse(localStorage.getItem(STORAGE_KEYS.DAILY) || 'null');
-      } catch (e) {}
-
-      // 若今天已經抽過且該單字仍存在，且不是手動按「換一字」，就維持同一字
-      if (!forceNewRandom && savedDaily && savedDaily.date === today) {
-        const exists = state.words.some(w => w.id === savedDaily.wordId);
-        if (exists) {
-          state.dailyWordId = savedDaily.wordId;
-          if (!state.selectedWordId) state.selectedWordId = savedDaily.wordId;
-          renderDailyCard();
-          return;
-        }
-      }
-
-      // 從單字庫中隨機挑選（盡量避開剛剛同一個字）
-      let pool = state.words;
-      if (pool.length > 1 && state.dailyWordId) {
-        pool = pool.filter(w => w.id !== state.dailyWordId);
-      }
-      const picked = pool[Math.floor(Math.random() * pool.length)];
-      state.dailyWordId = picked.id;
-      if (!state.selectedWordId || forceNewRandom) {
-        state.selectedWordId = picked.id;
-      }
-
-      try {
-        localStorage.setItem(STORAGE_KEYS.DAILY, JSON.stringify({ date: today, wordId: picked.id }));
-      } catch (e) {}
-
-      renderDailyCard();
-    }
-
-    function renderDailyCard() {
-      const wordObj = state.words.find(w => w.id === state.dailyWordId);
-      const wordEl = document.getElementById('dailyWordText');
-      const posEl = document.getElementById('dailyPosLabel');
-      const btnSpan = document.getElementById('btnDailyWordSpan');
-      const revealBtn = document.getElementById('btnRevealMeaning');
-      const revealedBox = document.getElementById('dailyMeaningRevealed');
-
-      // 每次重新渲染先隱藏中文解釋（達到測驗效果）
-      revealBtn.classList.remove('hidden');
-      revealedBox.classList.add('hidden');
-
-      if (!wordObj) {
-        wordEl.textContent = '尚無單字';
-        posEl.textContent = '請先至「單字庫」新增英文單字';
-        btnSpan.textContent = '...';
-        return;
-      }
-
-      wordEl.textContent = wordObj.word;
-      posEl.textContent = wordObj.pos ? `詞性：${wordObj.pos}` : '點擊右側喇叭可聽發音';
-      btnSpan.textContent = wordObj.word;
-      document.getElementById('dailyMeaningText').textContent = wordObj.meaning || '（尚未填寫中文意思）';
-      document.getElementById('dailyNoteText').textContent = wordObj.note || '';
-    }
-
-    // ==================== 區域二：造句選擇器與 AI 智慧批改 ====================
-    function renderTargetWordSelector() {
-      const select = document.getElementById('targetWordSelect');
-      select.innerHTML = '';
-
-      if (state.words.length === 0) {
-        const opt = document.createElement('option');
-        opt.value = '';
-        opt.textContent = '請先新增單字...';
-        select.appendChild(opt);
-        document.getElementById('targetWordHint').textContent = '';
-        return;
-      }
-
-      state.words.forEach(w => {
-        const opt = document.createElement('option');
-        opt.value = w.id;
-        opt.textContent = `${w.word}${w.meaning ? ` — ${w.meaning}` : ''}`;
-        if (w.id === state.selectedWordId) opt.selected = true;
-        select.appendChild(opt);
-      });
-
-      if (!state.selectedWordId && state.words.length > 0) {
-        state.selectedWordId = state.words[0].id;
-      }
-      updateTargetWordHint();
-    }
-
-    function updateTargetWordHint() {
-      const w = state.words.find(item => item.id === state.selectedWordId);
-      const hintEl = document.getElementById('targetWordHint');
-      if (!w) {
-        hintEl.textContent = '';
-        return;
-      }
-      const parts = [];
-      if (w.pos) parts.push(`[${w.pos}]`);
-      if (w.meaning) parts.push(w.meaning);
-      if (w.note) parts.push(`｜筆記：${w.note}`);
-      hintEl.textContent = parts.length > 0 ? parts.join(' ') : '提示：試著用這個單字造一個完整的生活情境句吧！';
-    }
-
-    // 呼叫 Gemini API 進行專業英文造句批改（含指數退避重試）
-    async function evaluateSentenceWithGemini(targetWord, userSentence, apiKey) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
-
-      const systemPrompt = `你是一位親切、專業的台灣英文家教老師。請針對學生使用指定英文單字所寫的造句進行批改。
-請嚴格以 JSON 格式回覆（不要加 markdown 標記），包含以下四個欄位：
-- "rating": 字串，簡短評級（例如："非常自然道地"、"文法正確，可更精煉"、"發現文法小錯誤"、"未正確使用目標單字"）
-- "evaluation": 字串，用繁體中文給予一句溫暖且明確的整體評價。
-- "corrected": 字串，修正後最自然、道地的英文句子（若原句已完美，請保留原句或提供一個更道地的母語者說法）。
-- "explanation": 字串，用繁體中文條列說明修改的地方、文法觀念，以及目標單字在此語境下的細微語氣。`;
-
-      const userQuery = `目標單字/片語：${targetWord.word} ${targetWord.meaning ? `(${targetWord.meaning})` : ''}
-學生的英文造句：${userSentence}`;
-
-      const payload = {
-        contents: [{ parts: [{ text: userQuery }] }],
-        systemInstruction: { parts: [{ text: systemPrompt }] },
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "OBJECT",
-            properties: {
-              rating: { type: "STRING" },
-              evaluation: { type: "STRING" },
-              corrected: { type: "STRING" },
-              explanation: { type: "STRING" }
-            },
-            required: ["rating", "evaluation", "corrected", "explanation"]
-          }
-        }
-      };
-
-      const delays = [1000, 2000, 4000];
-      for (let attempt = 0; attempt <= delays.length; attempt++) {
-        try {
-          const response = await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-            body: JSON.stringify(payload)
-          });
-
-          if (!response.ok) {
-            if ([400, 401, 403].includes(response.status)) {
-              throw new Error('API_KEY_INVALID');
-            }
-            throw new Error(`HTTP_${response.status}`);
-          }
-
-          const data = await response.json();
-          const rawText = (data?.candidates?.[0]?.content?.parts || []).filter(p => p.text && !p.thought).map(p => p.text).join('');
-          if (!rawText) throw new Error('EMPTY_RESPONSE');
-          return JSON.parse(rawText);
-        } catch (err) {
-          if (err.message === 'API_KEY_INVALID' || attempt === delays.length) {
-            throw err;
-          }
-          await new Promise(r => setTimeout(r, delays[attempt]));
-        }
-      }
-    }
-
-    // 離線基礎檢查（當使用者尚未設定 API Key 時的備援功能）
-    function evaluateSentenceOffline(targetWord, userSentence) {
-      const cleanSentence = userSentence.trim();
-      const issues = [];
-      let corrected = cleanSentence;
-
-      // 1. 檢查句首大寫
-      if (corrected.length > 0 && /^[a-z]/.test(corrected)) {
-        issues.push('• 英文句子的第一個字母建議大寫。');
-        corrected = corrected.charAt(0).toUpperCase() + corrected.slice(1);
-      }
-
-      // 2. 檢查句尾標點符號
-      if (corrected.length > 0 && !/[.!?]$/.test(corrected)) {
-        issues.push('• 句尾記得加上標點符號（例如句號 . 或問號 ?）。');
-        corrected = corrected + '.';
-      }
-
-      // 3. 檢查是否有包含目標單字（比對詞根前幾個字母以容許時態變化）
-      const mainToken = targetWord.word.toLowerCase().split(/\s+/)[0].replace(/[^a-z]/g, '');
-      const stem = mainToken.length > 4 ? mainToken.slice(0, -1) : mainToken;
-      const containsWord = stem && cleanSentence.toLowerCase().includes(stem);
-
-      if (!containsWord) {
-        issues.push(`• 句子中似乎沒有看到目標單字「${targetWord.word}」，請確認拼字或時態變化。`);
-      }
-
-      // 4. 常見單獨小寫 i 檢查
-      if (/\bi\b/.test(corrected)) {
-        issues.push('• 第一人稱代名詞「I」在任何位置都必須大寫。');
-        corrected = corrected.replace(/\bi\b/g, 'I');
-      }
-
-      const rating = issues.length === 0 ? '基礎格式正確' : '發現幾處格式提醒';
-      const evaluation = issues.length === 0
-        ? `句子有包含目標單字「${targetWord.word}」，且大小寫與標點符號格式正確！`
-        : `已完成離線基礎格式檢查，建議參考下方微調：`;
-
-      const explanation = issues.length > 0
-        ? issues.join('\n') + '\n\n💡 提示：點擊右上角「設定齒輪」填入免費 Gemini API Key，即可解鎖深度文法與母語語氣批改！'
-        : '💡 提示：若需要更深入的文法時態與語意自然度分析，可於右上角設定填入免費 Gemini API Key。';
-
-      return {
-        rating,
-        evaluation,
-        corrected,
-        explanation,
-        isOffline: true
-      };
-    }
-
-    // 執行造句批改流程
-    async function handleCheckSentence() {
-      const targetWord = state.words.find(w => w.id === state.selectedWordId);
-      if (!targetWord) {
-        showToast('請先選擇或新增一個英文單字');
-        return;
-      }
-
-      const sentence = document.getElementById('sentenceInput').value.trim();
-      if (!sentence) {
-        showToast('請先輸入你的英文造句喔！');
-        return;
-      }
-
-      const btn = document.getElementById('btnCheckSentence');
-      const btnText = document.getElementById('btnCheckText');
-      btn.disabled = true;
-      btn.classList.add('opacity-70');
-      btnText.textContent = state.apiKey.trim() ? 'AI 老師正在批改中...' : '正在檢查句子...';
-
-      try {
-        let result;
-        if (state.apiKey.trim()) {
-          result = await evaluateSentenceWithGemini(targetWord, sentence, state.apiKey.trim());
-          result.isOffline = false;
-        } else {
-          result = evaluateSentenceOffline(targetWord, sentence);
-        }
-
-        state.lastCorrection = {
-          wordId: targetWord.id,
-          original: sentence,
-          corrected: result.corrected,
-          feedback: result.evaluation,
-          date: getTodayDateString()
-        };
-
-        // 渲染批改卡片
-        document.getElementById('scoreBadge').textContent = result.rating;
-        document.getElementById('correctionSourceLabel').textContent = result.isOffline ? '離線基礎模式' : 'Gemini AI 批改';
-        document.getElementById('resEvaluation').textContent = result.evaluation;
-        document.getElementById('resCorrectedSentence').textContent = result.corrected;
-        document.getElementById('resExplanation').textContent = result.explanation;
-
-        const card = document.getElementById('correctionResultCard');
-        card.classList.remove('hidden');
-        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      } catch (err) {
-        if (err.message === 'API_KEY_INVALID') {
-          showToast('API Key 無效或已過期，已自動切換為離線檢查');
-        } else if (err.message === 'HTTP_429') {
-          showToast('AI 使用額度已達上限，已切換為離線檢查');
-        } else if (/^HTTP_/.test(err.message)) {
-          showToast('AI 服務暫時無法使用，已切換為離線檢查');
-        } else {
-          showToast('網路連線異常，已自動切換為離線檢查');
-        }
-        const fallback = evaluateSentenceOffline(targetWord, sentence);
-        state.lastCorrection = {
-          wordId: targetWord.id,
-          original: sentence,
-          corrected: fallback.corrected,
-          feedback: fallback.evaluation,
-          date: getTodayDateString()
-        };
-        document.getElementById('scoreBadge').textContent = fallback.rating;
-        document.getElementById('correctionSourceLabel').textContent = '離線備援模式';
-        document.getElementById('resEvaluation').textContent = fallback.evaluation;
-        document.getElementById('resCorrectedSentence').textContent = fallback.corrected;
-        document.getElementById('resExplanation').textContent = fallback.explanation;
-        document.getElementById('correctionResultCard').classList.remove('hidden');
-      } finally {
-        btn.disabled = false;
-        btn.classList.remove('opacity-70');
-        btnText.textContent = 'AI 智慧批改造句';
-      }
-    }
-
-    // ==================== 區域一：單字庫清單渲染與操作 ====================
-    function renderVocabList() {
-      const container = document.getElementById('vocabListContainer');
-      const query = state.searchQuery.toLowerCase().trim();
-
-      const filtered = state.words.filter(w => {
-        if (!query) return true;
-        return (
-          w.word.toLowerCase().includes(query) ||
-          (w.meaning && w.meaning.toLowerCase().includes(query)) ||
-          (w.note && w.note.toLowerCase().includes(query))
-        );
-      });
-
-      container.innerHTML = '';
-      if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="bg-[#EFEFEF] rounded-2xl p-8 text-center">
-            <p class="text-[13px] text-[#666]">找不到符合的單字，試著在上方新增一個吧！</p>
-          </div>
-        `;
-        return;
-      }
-
-      filtered.forEach(item => {
-        const card = document.createElement('div');
-        card.className = 'bg-white rounded-2xl p-4 border border-black/10 shadow-xs space-y-2.5';
-
-        const sentencesHtml = (item.sentences && item.sentences.length > 0)
-          ? `
-            <div class="pt-2 border-t border-black/5 space-y-1.5">
-              <p class="text-[11px] font-semibold text-[#888]">已儲存造句 (${item.sentences.length})</p>
-              ${item.sentences.map(s => `
-                <div class="bg-[#FAFAFA] rounded-xl p-2.5 text-[12px] space-y-0.5 border border-black/5">
-                  <p class="font-medium text-[#1E1E1E]">${escapeHtml(s.corrected)}</p>
-                  ${s.original !== s.corrected ? `<p class="text-[11px] text-[#888] line-through">${escapeHtml(s.original)}</p>` : ''}
-                </div>
-              `).join('')}
-            </div>
-          `
-          : '';
-
-        card.innerHTML = `
-          <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-2 flex-wrap">
-                <h3 class="text-[17px] font-bold text-[#1E1E1E] break-words">${escapeHtml(item.word)}</h3>
-                ${item.pos ? `<span class="px-2 py-0.5 rounded-md bg-[#EFEFEF] text-[11px] font-medium text-[#555]">${escapeHtml(item.pos)}</span>` : ''}
-                <button class="speak-item-btn p-1 rounded-full hover:bg-[#EFEFEF] active:scale-90 transition" aria-label="朗讀單字">
-                  <svg class="w-4 h-4 text-[#1E1E1E]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
-                  </svg>
-                </button>
-              </div>
-              <p class="text-[14px] text-[#333] mt-0.5">${escapeHtml(item.meaning || '（未填寫中文解釋）')}</p>
-              ${item.note ? `<p class="text-[12px] text-[#777] mt-1">📝 ${escapeHtml(item.note)}</p>` : ''}
-            </div>
-
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button class="practice-item-btn px-3 py-1.5 rounded-full bg-[#1E1E1E] text-white text-[11px] font-semibold active:scale-95 transition">
-                去造句
-              </button>
-              <button class="delete-item-btn p-1.5 rounded-full text-[#999] hover:text-red-600 hover:bg-red-50 transition" aria-label="刪除單字">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-              </button>
-            </div>
-          </div>
-          ${sentencesHtml}
-        `;
-
-        card.querySelector('.speak-item-btn').addEventListener('click', () => speakEnglish(item.word));
-        card.querySelector('.practice-item-btn').addEventListener('click', () => {
-          state.selectedWordId = item.id;
-          renderTargetWordSelector();
-          document.getElementById('sentenceInput').value = '';
-          document.getElementById('correctionResultCard').classList.add('hidden');
-          switchTab('viewPractice');
-          showToast(`已帶入單字「${item.word}」`);
-        });
-        card.querySelector('.delete-item-btn').addEventListener('click', () => {
-          state.words = state.words.filter(w => w.id !== item.id);
-          saveWordsToStorage();
-          if (state.dailyWordId === item.id) initDailyWord(true);
-          if (state.selectedWordId === item.id) {
-            state.selectedWordId = state.words[0]?.id || null;
-          }
-          renderVocabList();
-          renderTargetWordSelector();
-          showToast(`已刪除「${item.word}」`);
-        });
-
-        container.appendChild(card);
-      });
-    }
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    // 切換底部導覽分頁
-    function switchTab(tabId) {
-      ['viewPractice', 'viewVocab'].forEach(id => {
-        document.getElementById(id).classList.toggle('hidden', id !== tabId);
-      });
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const active = btn.dataset.tab === tabId;
-        btn.classList.toggle('text-[#1E1E1E]', active);
-        btn.classList.toggle('text-[#888]', !active);
-      });
-      if (tabId === 'viewVocab') renderVocabList();
-      if (tabId === 'viewPractice') renderTargetWordSelector();
-    }
-
-    // 綁定所有事件
-    function bindEvents() {
-      // 底部導覽
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-      });
-
-      // 每日一字操作
-      document.getElementById('btnShuffleDaily').addEventListener('click', () => {
-        initDailyWord(true);
-        showToast('已為你隨機抽取新單字！');
-      });
-
-      document.getElementById('btnSpeakDaily').addEventListener('click', () => {
-        const w = state.words.find(item => item.id === state.dailyWordId);
-        if (w) speakEnglish(w.word);
-      });
-
-      document.getElementById('btnRevealMeaning').addEventListener('click', () => {
-        document.getElementById('btnRevealMeaning').classList.add('hidden');
-        document.getElementById('dailyMeaningRevealed').classList.remove('hidden');
-      });
-
-      document.getElementById('btnUseDailyForSentence').addEventListener('click', () => {
-        if (!state.dailyWordId) return;
-        state.selectedWordId = state.dailyWordId;
-        renderTargetWordSelector();
-        document.getElementById('correctionResultCard').classList.add('hidden');
-        const input = document.getElementById('sentenceInput');
-        input.value = '';
-        input.focus();
-        showToast('已切換為今日單字，開始造句吧！');
-      });
-
-      // 造句練習操作
-      document.getElementById('targetWordSelect').addEventListener('change', (e) => {
-        state.selectedWordId = e.target.value;
-        updateTargetWordHint();
-        document.getElementById('correctionResultCard').classList.add('hidden');
-      });
-
-      document.getElementById('btnSpeakTarget').addEventListener('click', () => {
-        const w = state.words.find(item => item.id === state.selectedWordId);
-        if (w) speakEnglish(w.word);
-      });
-
-      document.getElementById('btnClearSentence').addEventListener('click', () => {
-        document.getElementById('sentenceInput').value = '';
-        document.getElementById('correctionResultCard').classList.add('hidden');
-      });
-
-      document.getElementById('btnCheckSentence').addEventListener('click', handleCheckSentence);
-
-      document.getElementById('btnSpeakCorrected').addEventListener('click', () => {
-        const txt = document.getElementById('resCorrectedSentence').textContent;
-        speakEnglish(txt);
-      });
-
-      // 將批改後的造句存入單字筆記
-      document.getElementById('btnSaveSentenceToWord').addEventListener('click', () => {
-        if (!state.lastCorrection) return;
-        const wordObj = state.words.find(w => w.id === state.lastCorrection.wordId);
-        if (!wordObj) return;
-
-        if (!wordObj.sentences) wordObj.sentences = [];
-        wordObj.sentences.unshift({
-          original: state.lastCorrection.original,
-          corrected: state.lastCorrection.corrected,
-          feedback: state.lastCorrection.feedback,
-          date: state.lastCorrection.date
-        });
-        saveWordsToStorage();
-        showToast(`已將造句存入「${wordObj.word}」的單字紀錄！`);
-      });
-
-      // 新增單字到資料庫
-      document.getElementById('btnAddWord').addEventListener('click', () => {
-        const wordInput = document.getElementById('newWordInput');
-        const posInput = document.getElementById('newPosInput');
-        const meaningInput = document.getElementById('newMeaningInput');
-        const noteInput = document.getElementById('newNoteInput');
-
-        const wordVal = wordInput.value.trim();
-        if (!wordVal) {
-          showToast('請先輸入英文單字喔！');
-          wordInput.focus();
-          return;
-        }
-
-        // 檢查是否重複
-        const duplicate = state.words.find(w => w.word.toLowerCase() === wordVal.toLowerCase());
-        if (duplicate) {
-          showToast(`「${wordVal}」已經在你的單字庫裡了！`);
-          return;
-        }
-
-        const newObj = {
-          id: 'w-' + Date.now(),
-          word: wordVal,
-          pos: posInput.value,
-          meaning: meaningInput.value.trim(),
-          note: noteInput.value.trim(),
-          createdAt: Date.now(),
-          sentences: []
-        };
-
-        state.words.unshift(newObj);
-        state.selectedWordId = newObj.id;
-        saveWordsToStorage();
-
-        // 若原本字庫為空，同步初始化每日一字
-        if (!state.dailyWordId) initDailyWord(false);
-
-        wordInput.value = '';
-        posInput.value = '';
-        meaningInput.value = '';
-        noteInput.value = '';
-
-        renderVocabList();
-        renderTargetWordSelector();
-        showToast(`已儲存單字「${newObj.word}」！`);
-      });
-
-      // 搜尋單字庫
-      document.getElementById('searchVocabInput').addEventListener('input', (e) => {
-        state.searchQuery = e.target.value;
-        renderVocabList();
-      });
-
-      // 彈窗開關
-      const toggleModal = (id, show) => document.getElementById(id).classList.toggle('hidden', !show);
-
-      document.getElementById('btnOpenSettings').addEventListener('click', () => toggleModal('modalSettings', true));
-      document.getElementById('closeSettings').addEventListener('click', () => toggleModal('modalSettings', false));
-
-      document.getElementById('btnOpenInstall').addEventListener('click', () => toggleModal('modalInstall', true));
-      document.getElementById('closeInstall').addEventListener('click', () => toggleModal('modalInstall', false));
-      document.getElementById('closeInstallBtn').addEventListener('click', () => toggleModal('modalInstall', false));
-
-      // 儲存 Gemini API Key
-      document.getElementById('btnSaveApiKey').addEventListener('click', () => {
-        const keyVal = document.getElementById('geminiApiKeyInput').value.trim();
-        state.apiKey = keyVal;
-        localStorage.setItem(STORAGE_KEYS.API_KEY, keyVal);
-        updateApiIndicator();
-        toggleModal('modalSettings', false);
-        showToast(keyVal ? '已儲存 Gemini API Key！' : '已清除金鑰，目前為離線檢查模式');
-      });
-
-      // 備份：複製 JSON 到剪貼簿
-      document.getElementById('btnExportJson').addEventListener('click', () => {
-        const jsonStr = JSON.stringify(state.words, null, 2);
-        const temp = document.createElement('textarea');
-        temp.value = jsonStr;
-        document.body.appendChild(temp);
-        temp.select();
-        try {
-          document.execCommand('copy');
-          showToast('已複製單字庫備份 JSON！可貼到備忘錄保存');
-        } catch (e) {
-          showToast('複製失敗，請手動選取');
-        }
-        document.body.removeChild(temp);
-      });
-
-      // 顯示還原輸入框
-      document.getElementById('btnShowImportBox').addEventListener('click', () => {
-        document.getElementById('importBoxArea').classList.toggle('hidden');
-      });
-
-      // 確認還原 JSON（貼上文字）
-      document.getElementById('btnConfirmImport').addEventListener('click', () => {
-        const raw = document.getElementById('importJsonText').value.trim();
-        if (!raw) {
-          showToast('請先貼上備份的 JSON 文字');
-          return;
-        }
-        restoreFromJson(raw);
-      });
-
-      // 匯出備份檔：iPhone / iPad 用系統分享選單，Mac 直接下載
-      document.getElementById('btnExportFile').addEventListener('click', async () => {
-        const name = `vocab-backup-${getTodayDateString()}.json`;
-        const file = new File([JSON.stringify(state.words, null, 2)], name, { type: 'application/json' });
-        if (navigator.maxTouchPoints > 0 && navigator.canShare && navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({ files: [file] });
-            return;
-          } catch (e) {
-            if (e.name === 'AbortError') return;
-          }
-        }
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(file);
-        link.download = name;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-      });
-
-      // 從備份檔還原
-      const fileInput = document.getElementById('importFileInput');
-      document.getElementById('btnImportFile').addEventListener('click', () => fileInput.click());
-      fileInput.addEventListener('change', async () => {
-        const file = fileInput.files[0];
-        if (file) restoreFromJson(await file.text());
-        fileInput.value = '';
-      });
-
-      // 點背景或按 Esc 關閉彈窗
-      ['modalSettings', 'modalInstall'].forEach(id => {
-        document.getElementById(id).addEventListener('click', (e) => {
-          if (e.target.id === id) toggleModal(id, false);
-        });
-      });
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') ['modalSettings', 'modalInstall'].forEach(id => toggleModal(id, false));
-      });
-
-      // App 常駐背景時，隔天回到前景要更新每日一字
-      document.addEventListener('visibilitychange', () => {
-        const shown = document.getElementById('todayDateLabel').textContent;
-        if (!document.hidden && shown !== getTodayDateString()) initDailyWord(false);
-      });
-    }
-
-    // 以備份內容取代目前單字庫（格式不符時不動原資料）
-    function restoreFromJson(raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) throw new Error('格式錯誤');
-        const words = parsed
-          .filter(w => w && typeof w.word === 'string' && w.word.trim())
-          .map((w, i) => ({
-            ...w,
-            id: String(w.id || `w-${Date.now()}-${i}`),
-            sentences: Array.isArray(w.sentences) ? w.sentences : []
-          }));
-        if (parsed.length > 0 && words.length === 0) throw new Error('格式錯誤');
-        state.words = words;
-        if (!words.some(w => w.id === state.selectedWordId)) state.selectedWordId = null;
-        saveWordsToStorage();
-        initDailyWord(false);
-        renderVocabList();
-        renderTargetWordSelector();
-        document.getElementById('importJsonText').value = '';
-        document.getElementById('importBoxArea').classList.add('hidden');
-        document.getElementById('modalSettings').classList.add('hidden');
-        showToast(`成功還原 ${words.length} 個單字！`);
-      } catch (e) {
-        showToast('JSON 格式不正確，請確認備份內容完整');
-      }
-    }
-
-    // 啟動程式
-    window.addEventListener('DOMContentLoaded', () => {
-      loadAppState();
-      updateWordCountBadge();
-      renderTargetWordSelector();
-      renderVocabList();
-      bindEvents();
-
-      // 離線使用與持久儲存
-      if ('serviceWorker' in navigator && window.isSecureContext) {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
-      }
-      if (navigator.storage && navigator.storage.persist) {
-        navigator.storage.persist().catch(() => {});
-      }
-    });
-  </script>
+  <script src="app.js"></script>
 </body>
 </html>
