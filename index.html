@@ -5,12 +5,12 @@
   <!-- 只允許本站檔案與 Gemini API；其他連線與內嵌程式碼一律封鎖 -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://generativelanguage.googleapis.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>我的英文單字本</title>
+  <title>我的外語單字本</title>
 
   <!-- iOS PWA 主畫面全螢幕與狀態列設定 -->
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="英文單字本" />
+  <meta name="apple-mobile-web-app-title" content="外語單字本" />
   <meta name="theme-color" content="#FAFAFA" />
 
   <meta name="mobile-web-app-capable" content="yes" />
@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
 
-  <link rel="stylesheet" href="app.css" />
+  <link rel="stylesheet" href="app.css?v=3" />
 </head>
 <body class="bg-[#FAFAFA] text-[#1E1E1E] min-h-screen flex flex-col">
 
@@ -29,7 +29,7 @@
       <div class="w-20 flex items-center">
         <span id="wordCountBadge" class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#EFEFEF] text-[#555]">0 字</span>
       </div>
-      <h1 class="text-[17px] font-semibold tracking-tight text-[#1E1E1E]">英文單字與造句本</h1>
+      <h1 class="text-[17px] font-semibold tracking-tight text-[#1E1E1E]">外語單字與造句本</h1>
       <div class="w-20 flex items-center justify-end gap-1.5">
         <!-- API 金鑰與備份設定 -->
         <button id="btnOpenSettings" aria-label="設定與 AI 金鑰" class="p-2 rounded-full hover:bg-[#EFEFEF] active:scale-95 transition relative">
@@ -47,6 +47,11 @@
           </svg>
         </button>
       </div>
+    </div>
+    <div id="langSwitcher" role="tablist" aria-label="學習語言" class="max-w-md min-[820px]:max-w-4xl mx-auto mt-2.5 grid grid-cols-3 gap-1 p-1 rounded-full bg-[#EFEFEF]">
+      <button data-lang="en" lang="en" role="tab" class="lang-btn py-1.5 rounded-full text-[13px] font-semibold transition">English</button>
+      <button data-lang="fr" lang="fr" role="tab" class="lang-btn py-1.5 rounded-full text-[13px] font-semibold transition">Français</button>
+      <button data-lang="ja" lang="ja" role="tab" class="lang-btn py-1.5 rounded-full text-[13px] font-semibold transition">日本語</button>
     </div>
   </header>
 
@@ -90,6 +95,7 @@
               </svg>
             </button>
           </div>
+          <p id="dailyReading" lang="ja" class="hidden text-[14px] text-[#555]"></p>
           <p id="dailyPosLabel" class="text-[12px] text-[#888]"></p>
 
           <!-- 隱藏/揭曉中文意思區域 -->
@@ -136,7 +142,7 @@
           <!-- 造句輸入框 -->
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label for="sentenceInput" class="text-[12px] font-medium text-[#555]">輸入你的英文造句</label>
+              <label id="sentenceLabel" for="sentenceInput" class="text-[12px] font-medium text-[#555]">輸入你的英文造句</label>
               <button id="btnClearSentence" class="text-[11px] text-[#777] underline">清空</button>
             </div>
             <textarea
@@ -181,7 +187,7 @@
                   <span>🔊 朗讀這句</span>
                 </button>
               </div>
-              <p id="resCorrectedSentence" class="text-[15px] font-semibold text-[#1E1E1E] leading-snug"></p>
+              <p id="resCorrectedSentence" lang="en" class="text-[15px] font-semibold text-[#1E1E1E] leading-snug"></p>
             </div>
 
             <!-- 細微語氣與文法解析 -->
@@ -200,7 +206,7 @@
       <!-- 新增英文單字表單 -->
       <section class="bg-[#EFEFEF] rounded-3xl p-4 border border-black/5 space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-[16px] font-semibold text-[#1E1E1E]">新增單字到資料庫</h2>
+          <h2 id="newWordTitle" class="text-[16px] font-semibold text-[#1E1E1E]">新增單字到資料庫</h2>
           <span class="text-[11px] text-[#666]">自動儲存於本機</span>
         </div>
 
@@ -217,6 +223,15 @@
             />
           </div>
 
+          <input
+            id="newReadingInput" maxlength="200"
+            type="text"
+            lang="ja"
+            placeholder="讀音假名（選填，例如：なつかしい）"
+            autocomplete="off"
+            class="hidden w-full bg-white rounded-xl px-3.5 py-2.5 text-[#1E1E1E] border border-black/10 outline-none focus:ring-2 focus:ring-[#1E1E1E]"
+          />
+
           <div class="grid grid-cols-3 gap-2">
             <select id="newPosInput" class="col-span-1 bg-white rounded-xl px-2.5 py-2.5 text-[#1E1E1E] border border-black/10 outline-none">
               <option value="">詞性(選填)</option>
@@ -229,7 +244,7 @@
             <input
               id="newMeaningInput" maxlength="1000"
               type="text"
-              placeholder="中文意思（選填，可留空用 AI 補全）"
+              placeholder="中文意思（選填）"
               class="col-span-2 bg-white rounded-xl px-3.5 py-2.5 text-[#1E1E1E] border border-black/10 outline-none focus:ring-2 focus:ring-[#1E1E1E]"
             />
           </div>
@@ -250,7 +265,7 @@
       <!-- 我的單字資料庫清單 -->
       <section class="space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-[16px] font-semibold text-[#1E1E1E] shrink-0">我的單字資料庫</h2>
+          <h2 id="vocabListTitle" class="text-[16px] font-semibold text-[#1E1E1E] shrink-0">我的單字資料庫</h2>
           <input
             id="searchVocabInput"
             type="search"
@@ -413,6 +428,6 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

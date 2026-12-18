@@ -1,10 +1,10 @@
     /**
-     * 我的英文單字本 - 核心應用程式邏輯
+     * 我的外語單字本 - 核心應用程式邏輯
      * 包含：
      * 1. 本機單字資料庫管理 (localStorage)
      * 2. 每日一字智慧抽選 (每日固定一字 + 隨時再抽一字)
      * 3. Gemini API 智慧文法批改（含指數退避重試與離線基礎備援）
-     * 4. iOS Web Speech API 英文朗讀
+     * 4. Web Speech API 英文、法文、日文朗讀
      */
 
     const GEMINI_MODEL = 'gemini-3.5-flash-lite';
@@ -13,11 +13,19 @@
       WORDS: 'my_vocab_coach_words_v1',
       DAILY: 'my_vocab_coach_daily_v1',
       API_KEY: 'my_vocab_coach_gemini_key_v1', // 舊版明文金鑰，僅用於遷移
+      LANG: 'my_vocab_coach_lang_v1',
       API_KEY_ENC: 'my_vocab_coach_gemini_key_enc_v1',
       AI_CONSENT: 'my_vocab_coach_ai_consent_v1',
       BACKUP: 'my_vocab_coach_backup_v1',
       BEFORE_RESTORE: 'my_vocab_coach_before_restore_v1',
       DAMAGED: 'my_vocab_coach_damaged_v1'
+    };
+
+    // 可學習的語言
+    const LANGS = {
+      en: { name: '英文', speech: 'en-US', example: 'worthwhile' },
+      fr: { name: '法文', speech: 'fr-FR', example: 'flâner' },
+      ja: { name: '日文', speech: 'ja-JP', example: '懐かしい' }
     };
 
     const PBKDF2_ITERATIONS = 600000;
@@ -31,6 +39,7 @@
     const INITIAL_WORDS = [
       {
         id: 'w-init-1',
+        lang: 'en',
         word: 'worthwhile',
         pos: 'adj.',
         meaning: '值得花時間（或精力）的',
@@ -47,6 +56,7 @@
       },
       {
         id: 'w-init-2',
+        lang: 'en',
         word: 'witty',
         pos: 'adj.',
         meaning: '機智風趣的、妙語如珠的',
@@ -56,11 +66,33 @@
       },
       {
         id: 'w-init-3',
+        lang: 'en',
         word: "lift one's spirits",
         pos: 'phr.',
         meaning: '振奮某人的精神、讓心情變好',
         note: 'spirit 作為「情緒、心情」時通常用複數 spirits',
         createdAt: Date.now() - 100000,
+        sentences: []
+      },
+      {
+        id: 'w-init-fr-1',
+        lang: 'fr',
+        word: 'flâner',
+        pos: 'v.',
+        meaning: '悠閒地散步、閒逛',
+        note: '名詞為 la flânerie；flâneur 指愛閒逛的人',
+        createdAt: Date.now() - 50000,
+        sentences: []
+      },
+      {
+        id: 'w-init-ja-1',
+        lang: 'ja',
+        word: '懐かしい',
+        reading: 'なつかしい',
+        pos: 'adj.',
+        meaning: '令人懷念的',
+        note: 'い形容詞；常用：懐かしいですね',
+        createdAt: Date.now() - 40000,
         sentences: []
       }
     ];
@@ -71,7 +103,8 @@
       selectedWordId: null,
       apiKey: '',
       lastCorrection: null,
-      searchQuery: ''
+      searchQuery: '',
+      currentLang: 'en'
     };
 
     // 輕量提示框
@@ -259,7 +292,9 @@
         ids.add(id);
         words.push({
           id,
+          lang: Object.hasOwn(LANGS, w.lang) ? w.lang : 'en',
           word: text(w.word, 200).trim(),
+          reading: text(w.reading, 200),
           pos: text(w.pos, 20),
           meaning: text(w.meaning, 1000),
           note: text(w.note, 2000),
@@ -278,24 +313,73 @@
       return words;
     }
 
+    const wordsOfLang = () => state.words.filter(w => w.lang === state.currentLang);
+
     // 取得今天日期字串 (YYYY-MM-DD)
     function getTodayDateString() {
       const d = new Date();
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    // iOS 英文發音朗讀
-    function speakEnglish(text) {
+    // 依語言朗讀（使用裝置內建語音）
+    function speak(text, lang = 'en') {
       if (!text) return;
       if (!('speechSynthesis' in window)) {
         showToast('此瀏覽器不支援語音朗讀');
         return;
       }
+      const code = (LANGS[lang] || LANGS.en).speech;
+      const voices = window.speechSynthesis.getVoices();
+      const voice = voices.find(v => v.lang.replace('_', '-') === code) || voices.find(v => v.lang.toLowerCase().startsWith(lang));
+      if (voices.length > 0 && !voice) showToast(`這台裝置沒有${LANGS[lang].name}語音，可在系統設定中下載`);
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'en-US';
-      utterance.rate = 0.92;
+      utterance.lang = code;
+      if (voice) utterance.voice = voice;
+      utterance.rate = lang === 'en' ? 0.92 : 0.9;
       window.speechSynthesis.speak(utterance);
+    }
+
+    // 切換學習語言
+    function setLanguage(lang) {
+      if (!Object.hasOwn(LANGS, lang)) lang = 'en';
+      const info = LANGS[lang];
+      state.currentLang = lang;
+      try {
+        localStorage.setItem(STORAGE_KEYS.LANG, lang);
+      } catch (e) {}
+
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        const on = btn.dataset.lang === lang;
+        btn.classList.toggle('bg-white', on);
+        btn.classList.toggle('shadow-xs', on);
+        btn.classList.toggle('text-[#1E1E1E]', on);
+        btn.classList.toggle('text-[#777]', !on);
+        btn.setAttribute('aria-selected', String(on));
+      });
+
+      state.selectedWordId = null;
+      state.dailyWordId = null;
+      state.lastCorrection = null;
+      document.getElementById('correctionResultCard').classList.add('hidden');
+
+      const sentenceInput = document.getElementById('sentenceInput');
+      sentenceInput.value = '';
+      sentenceInput.lang = lang;
+      sentenceInput.placeholder = `試著用上方單字寫一個${info.name}句子...`;
+      document.getElementById('sentenceLabel').textContent = `輸入你的${info.name}造句`;
+
+      const wordInput = document.getElementById('newWordInput');
+      wordInput.lang = lang;
+      wordInput.placeholder = `輸入${info.name}單字或片語（例如：${info.example}）`;
+      document.getElementById('newReadingInput').classList.toggle('hidden', lang !== 'ja');
+      document.getElementById('newWordTitle').textContent = `新增${info.name}單字`;
+      document.getElementById('vocabListTitle').textContent = `我的${info.name}單字`;
+
+      updateWordCountBadge();
+      initDailyWord(false);
+      renderTargetWordSelector();
+      renderVocabList();
     }
 
     // 從 localStorage 載入資料
@@ -330,8 +414,8 @@
       }
       updateApiIndicator();
 
-      // 決定今日單字
-      initDailyWord(false);
+      // 載入上次的學習語言並顯示
+      setLanguage(localStorage.getItem(STORAGE_KEYS.LANG) || 'en');
     }
 
     // 儲存單字庫到本機
@@ -349,7 +433,7 @@
     }
 
     function updateWordCountBadge() {
-      document.getElementById('wordCountBadge').textContent = `已存 ${state.words.length} 字`;
+      document.getElementById('wordCountBadge').textContent = `已存 ${wordsOfLang().length} 字`;
     }
 
     function updateApiIndicator() {
@@ -370,34 +454,36 @@
     }
 
     // ==================== 區域三：每日一字邏輯 ====================
+    // 每個語言每天各有一個每日一字
     function initDailyWord(forceNewRandom = false) {
-      document.getElementById('todayDateLabel').textContent = getTodayDateString();
+      const today = getTodayDateString();
+      const lang = state.currentLang;
+      const list = wordsOfLang();
+      document.getElementById('todayDateLabel').textContent = today;
 
-      if (state.words.length === 0) {
+      const saved = readJson(STORAGE_KEYS.DAILY);
+      let ids = {};
+      if (saved && saved.date === today) {
+        if (saved.ids && typeof saved.ids === 'object') ids = { ...saved.ids };
+        else if (saved.wordId) ids = { en: saved.wordId }; // 舊版格式
+      }
+
+      if (list.length === 0) {
         state.dailyWordId = null;
         renderDailyCard();
         return;
       }
 
-      const today = getTodayDateString();
-      let savedDaily = null;
-      try {
-        savedDaily = JSON.parse(localStorage.getItem(STORAGE_KEYS.DAILY) || 'null');
-      } catch (e) {}
-
-      // 若今天已經抽過且該單字仍存在，且不是手動按「換一字」，就維持同一字
-      if (!forceNewRandom && savedDaily && savedDaily.date === today) {
-        const exists = state.words.some(w => w.id === savedDaily.wordId);
-        if (exists) {
-          state.dailyWordId = savedDaily.wordId;
-          if (!state.selectedWordId) state.selectedWordId = savedDaily.wordId;
-          renderDailyCard();
-          return;
-        }
+      // 今天已抽過且該字仍存在，且不是手動按「換一字」，就維持同一字
+      if (!forceNewRandom && list.some(w => w.id === ids[lang])) {
+        state.dailyWordId = ids[lang];
+        if (!state.selectedWordId) state.selectedWordId = ids[lang];
+        renderDailyCard();
+        return;
       }
 
-      // 從單字庫中隨機挑選（盡量避開剛剛同一個字）
-      let pool = state.words;
+      // 隨機挑選（盡量避開剛剛同一個字）
+      let pool = list;
       if (pool.length > 1 && state.dailyWordId) {
         pool = pool.filter(w => w.id !== state.dailyWordId);
       }
@@ -406,9 +492,10 @@
       if (!state.selectedWordId || forceNewRandom) {
         state.selectedWordId = picked.id;
       }
+      ids[lang] = picked.id;
 
       try {
-        localStorage.setItem(STORAGE_KEYS.DAILY, JSON.stringify({ date: today, wordId: picked.id }));
+        localStorage.setItem(STORAGE_KEYS.DAILY, JSON.stringify({ date: today, ids }));
       } catch (e) {}
 
       renderDailyCard();
@@ -426,13 +513,19 @@
       revealBtn.classList.remove('hidden');
       revealedBox.classList.add('hidden');
 
+      const readingEl = document.getElementById('dailyReading');
+      readingEl.classList.toggle('hidden', !(wordObj && wordObj.reading));
+      readingEl.textContent = wordObj ? wordObj.reading || '' : '';
+
       if (!wordObj) {
+        wordEl.lang = 'zh-Hant';
         wordEl.textContent = '尚無單字';
-        posEl.textContent = '請先至「單字庫」新增英文單字';
+        posEl.textContent = `請先至「單字庫」新增${LANGS[state.currentLang].name}單字`;
         btnSpan.textContent = '...';
         return;
       }
 
+      wordEl.lang = wordObj.lang;
       wordEl.textContent = wordObj.word;
       posEl.textContent = wordObj.pos ? `詞性：${wordObj.pos}` : '點擊右側喇叭可聽發音';
       btnSpan.textContent = wordObj.word;
@@ -445,7 +538,9 @@
       const select = document.getElementById('targetWordSelect');
       select.innerHTML = '';
 
-      if (state.words.length === 0) {
+      const list = wordsOfLang();
+      if (list.length === 0) {
+        state.selectedWordId = null;
         const opt = document.createElement('option');
         opt.value = '';
         opt.textContent = '請先新增單字...';
@@ -454,16 +549,16 @@
         return;
       }
 
-      state.words.forEach(w => {
+      list.forEach(w => {
         const opt = document.createElement('option');
         opt.value = w.id;
-        opt.textContent = `${w.word}${w.meaning ? ` — ${w.meaning}` : ''}`;
+        opt.textContent = `${w.word}${w.reading ? `（${w.reading}）` : ''}${w.meaning ? ` — ${w.meaning}` : ''}`;
         if (w.id === state.selectedWordId) opt.selected = true;
         select.appendChild(opt);
       });
 
-      if (!state.selectedWordId && state.words.length > 0) {
-        state.selectedWordId = state.words[0].id;
+      if (!list.some(w => w.id === state.selectedWordId)) {
+        state.selectedWordId = list[0].id;
       }
       updateTargetWordHint();
     }
@@ -476,25 +571,28 @@
         return;
       }
       const parts = [];
+      if (w.reading) parts.push(w.reading);
       if (w.pos) parts.push(`[${w.pos}]`);
       if (w.meaning) parts.push(w.meaning);
       if (w.note) parts.push(`｜筆記：${w.note}`);
       hintEl.textContent = parts.length > 0 ? parts.join(' ') : '提示：試著用這個單字造一個完整的生活情境句吧！';
     }
 
-    // 呼叫 Gemini API 進行專業英文造句批改（含指數退避重試）
+    // 呼叫 Gemini API 進行專業外語造句批改（含指數退避重試）
     async function evaluateSentenceWithGemini(targetWord, userSentence, apiKey) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
-      const systemPrompt = `你是一位親切、專業的台灣英文家教老師。請針對學生使用指定英文單字所寫的造句進行批改。
+      const systemPrompt = `你是一位親切、專業的台灣外語家教老師，教英文、法文與日文。請針對學生使用指定外語單字所寫的造句進行批改。
 請嚴格以 JSON 格式回覆（不要加 markdown 標記），包含以下四個欄位：
 - "rating": 字串，簡短評級（例如："非常自然道地"、"文法正確，可更精煉"、"發現文法小錯誤"、"未正確使用目標單字"）
 - "evaluation": 字串，用繁體中文給予一句溫暖且明確的整體評價。
-- "corrected": 字串，修正後最自然、道地的英文句子（若原句已完美，請保留原句或提供一個更道地的母語者說法）。
-- "explanation": 字串，用繁體中文條列說明修改的地方、文法觀念，以及目標單字在此語境下的細微語氣。`;
+- "corrected": 字串，修正後最自然、道地的目標語言句子，必須用目標語言書寫，不要翻譯成中文（若原句已完美，請保留原句或提供一個更道地的母語者說法）。
+- "explanation": 字串，用繁體中文條列說明修改的地方、文法觀念，以及目標單字在此語境下的細微語氣。
+法文請特別注意陰陽性、單複數配合、動詞變化與重音符號；日文請特別注意助詞、活用、敬語與自然度。`;
 
-      const userQuery = `目標單字/片語：${targetWord.word} ${targetWord.meaning ? `(${targetWord.meaning})` : ''}
-學生的英文造句：${userSentence}`;
+      const userQuery = `目標語言：${(LANGS[targetWord.lang] || LANGS.en).name}
+目標單字/片語：${targetWord.word}${targetWord.reading ? `（讀音：${targetWord.reading}）` : ''} ${targetWord.meaning ? `(${targetWord.meaning})` : ''}
+學生的造句：${userSentence}`;
 
       const payload = {
         contents: [{ parts: [{ text: userQuery }] }],
@@ -544,46 +642,80 @@
     }
 
     // 離線基礎檢查（當使用者尚未設定 API Key 時的備援功能）
+    // 檢查句子是否用到目標單字（容許時態與活用變化）
+    function containsTargetWord(targetWord, sentence) {
+      const text = sentence.normalize('NFC').toLowerCase();
+
+      if (targetWord.lang === 'ja') {
+        return [targetWord.word, targetWord.reading].filter(Boolean).some(form => {
+          const f = form.normalize('NFC').replace(/[\s〜~～]/g, '');
+          if (!f) return false;
+          // 去掉詞尾變化的部分再比對（例：食べる→食べ、勉強する→勉強）
+          let stem = f;
+          if (f.length > 2 && f.endsWith('する')) stem = f.slice(0, -2);
+          else if (f.length > 1 && /[\u3041-\u309f]$/.test(f)) stem = f.slice(0, -1);
+          return text.includes(f) || text.includes(stem);
+        });
+      }
+
+      const fillers = new Set(['one', 'ones', 'sth', 'sb', 'someone', 'something', 'qqch', 'qqn', 'se', 'quelque', 'chose', 'quelquun']);
+      const tokens = targetWord.word.normalize('NFC').toLowerCase()
+        .split(/[\s'’-]+/)
+        .map(t => t.replace(/[^\p{L}]/gu, ''))
+        .filter(t => t.length >= 2 && !fillers.has(t));
+      if (tokens.length === 0) return true;
+      const main = tokens.reduce((a, b) => (b.length > a.length ? b : a));
+      let stem = main;
+      if (targetWord.lang === 'fr' && main.length > 4 && /(er|ir|re)$/.test(main)) stem = main.slice(0, -2);
+      else if (main.length > 4) stem = main.slice(0, -1);
+      return text.includes(stem);
+    }
+
+    // 離線基礎檢查（未設定 API Key 或連線失敗時的備援功能）
     function evaluateSentenceOffline(targetWord, userSentence) {
+      const lang = Object.hasOwn(LANGS, targetWord.lang) ? targetWord.lang : 'en';
       const cleanSentence = userSentence.trim();
       const issues = [];
       let corrected = cleanSentence;
 
-      // 1. 檢查句首大寫
-      if (corrected.length > 0 && /^[a-z]/.test(corrected)) {
-        issues.push('• 英文句子的第一個字母建議大寫。');
-        corrected = corrected.charAt(0).toUpperCase() + corrected.slice(1);
+      if (lang === 'ja') {
+        if (!/[\u3040-\u30ff\u4e00-\u9fff]/.test(cleanSentence)) {
+          issues.push('• 句子中沒有日文字，請試著用日文書寫。');
+        }
+        if (corrected.length > 0 && !/[。！？!?」』）)…]$/.test(corrected)) {
+          issues.push('• 日文句尾記得加上「。」或「？」。');
+          corrected = corrected + '。';
+        }
+      } else {
+        // 1. 句首大寫
+        if (/^\p{Ll}/u.test(corrected)) {
+          issues.push('• 句子的第一個字母建議大寫。');
+          corrected = corrected.charAt(0).toUpperCase() + corrected.slice(1);
+        }
+        // 2. 句尾標點符號
+        if (corrected.length > 0 && !/[.!?…»"”)]$/.test(corrected)) {
+          issues.push('• 句尾記得加上標點符號（例如句號 . 或問號 ?）。');
+          corrected = corrected + '.';
+        }
+        // 3. 英文的「I」必須大寫
+        if (lang === 'en' && /\bi\b/.test(corrected)) {
+          issues.push('• 第一人稱代名詞「I」在任何位置都必須大寫。');
+          corrected = corrected.replace(/\bi\b/g, 'I');
+        }
       }
 
-      // 2. 檢查句尾標點符號
-      if (corrected.length > 0 && !/[.!?]$/.test(corrected)) {
-        issues.push('• 句尾記得加上標點符號（例如句號 . 或問號 ?）。');
-        corrected = corrected + '.';
-      }
-
-      // 3. 檢查是否有包含目標單字（比對詞根前幾個字母以容許時態變化）
-      const mainToken = targetWord.word.toLowerCase().split(/\s+/)[0].replace(/[^a-z]/g, '');
-      const stem = mainToken.length > 4 ? mainToken.slice(0, -1) : mainToken;
-      const containsWord = stem && cleanSentence.toLowerCase().includes(stem);
-
-      if (!containsWord) {
-        issues.push(`• 句子中似乎沒有看到目標單字「${targetWord.word}」，請確認拼字或時態變化。`);
-      }
-
-      // 4. 常見單獨小寫 i 檢查
-      if (/\bi\b/.test(corrected)) {
-        issues.push('• 第一人稱代名詞「I」在任何位置都必須大寫。');
-        corrected = corrected.replace(/\bi\b/g, 'I');
+      if (!containsTargetWord(targetWord, cleanSentence)) {
+        issues.push(`• 句子中似乎沒有看到目標單字「${targetWord.word}」，請確認拼字或${lang === 'ja' ? '活用' : '時態'}變化。`);
       }
 
       const rating = issues.length === 0 ? '基礎格式正確' : '發現幾處格式提醒';
       const evaluation = issues.length === 0
-        ? `句子有包含目標單字「${targetWord.word}」，且大小寫與標點符號格式正確！`
-        : `已完成離線基礎格式檢查，建議參考下方微調：`;
+        ? `句子有包含目標單字「${targetWord.word}」，且${lang === 'ja' ? '' : '大小寫與'}標點符號格式正確！`
+        : '已完成離線基礎格式檢查，建議參考下方微調：';
 
       const explanation = issues.length > 0
         ? issues.join('\n') + '\n\n💡 提示：點擊右上角「設定齒輪」填入免費 Gemini API Key，即可解鎖深度文法與母語語氣批改！'
-        : '💡 提示：若需要更深入的文法時態與語意自然度分析，可於右上角設定填入免費 Gemini API Key。';
+        : '💡 提示：若需要更深入的文法與語意自然度分析，可於右上角設定填入免費 Gemini API Key。';
 
       return {
         rating,
@@ -598,13 +730,14 @@
     async function handleCheckSentence() {
       const targetWord = state.words.find(w => w.id === state.selectedWordId);
       if (!targetWord) {
-        showToast('請先選擇或新增一個英文單字');
+        showToast('請先選擇或新增一個單字');
         return;
       }
 
       const sentence = document.getElementById('sentenceInput').value.trim();
+      document.getElementById('resCorrectedSentence').lang = targetWord.lang;
       if (!sentence) {
-        showToast('請先輸入你的英文造句喔！');
+        showToast('請先輸入你的造句喔！');
         return;
       }
 
@@ -635,6 +768,7 @@
 
         state.lastCorrection = {
           wordId: targetWord.id,
+          lang: targetWord.lang,
           original: sentence,
           corrected: result.corrected,
           feedback: result.evaluation,
@@ -664,6 +798,7 @@
         const fallback = evaluateSentenceOffline(targetWord, sentence);
         state.lastCorrection = {
           wordId: targetWord.id,
+          lang: targetWord.lang,
           original: sentence,
           corrected: fallback.corrected,
           feedback: fallback.evaluation,
@@ -687,10 +822,11 @@
       const container = document.getElementById('vocabListContainer');
       const query = state.searchQuery.toLowerCase().trim();
 
-      const filtered = state.words.filter(w => {
+      const filtered = wordsOfLang().filter(w => {
         if (!query) return true;
         return (
           w.word.toLowerCase().includes(query) ||
+          (w.reading && w.reading.includes(query)) ||
           (w.meaning && w.meaning.toLowerCase().includes(query)) ||
           (w.note && w.note.toLowerCase().includes(query))
         );
@@ -716,8 +852,8 @@
               <p class="text-[11px] font-semibold text-[#888]">已儲存造句 (${item.sentences.length})</p>
               ${item.sentences.map(s => `
                 <div class="bg-[#FAFAFA] rounded-xl p-2.5 text-[12px] space-y-0.5 border border-black/5">
-                  <p class="font-medium text-[#1E1E1E]">${escapeHtml(s.corrected)}</p>
-                  ${s.original !== s.corrected ? `<p class="text-[11px] text-[#888] line-through">${escapeHtml(s.original)}</p>` : ''}
+                  <p lang="${item.lang}" class="font-medium text-[#1E1E1E]">${escapeHtml(s.corrected)}</p>
+                  ${s.original !== s.corrected ? `<p lang="${item.lang}" class="text-[11px] text-[#888] line-through">${escapeHtml(s.original)}</p>` : ''}
                 </div>
               `).join('')}
             </div>
@@ -728,7 +864,7 @@
           <div class="flex items-start justify-between gap-2">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 flex-wrap">
-                <h3 class="text-[17px] font-bold text-[#1E1E1E] break-words">${escapeHtml(item.word)}</h3>
+                <h3 lang="${item.lang}" class="text-[17px] font-bold text-[#1E1E1E] break-words">${escapeHtml(item.word)}</h3>
                 ${item.pos ? `<span class="px-2 py-0.5 rounded-md bg-[#EFEFEF] text-[11px] font-medium text-[#555]">${escapeHtml(item.pos)}</span>` : ''}
                 <button class="speak-item-btn p-1 rounded-full hover:bg-[#EFEFEF] active:scale-90 transition" aria-label="朗讀單字">
                   <svg class="w-4 h-4 text-[#1E1E1E]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -736,6 +872,7 @@
                   </svg>
                 </button>
               </div>
+              ${item.reading ? `<p lang="ja" class="text-[13px] text-[#666] mt-0.5">${escapeHtml(item.reading)}</p>` : ''}
               <p class="text-[14px] text-[#333] mt-0.5">${escapeHtml(item.meaning || '（未填寫中文解釋）')}</p>
               ${item.note ? `<p class="text-[12px] text-[#777] mt-1">📝 ${escapeHtml(item.note)}</p>` : ''}
             </div>
@@ -754,7 +891,7 @@
           ${sentencesHtml}
         `;
 
-        card.querySelector('.speak-item-btn').addEventListener('click', () => speakEnglish(item.word));
+        card.querySelector('.speak-item-btn').addEventListener('click', () => speak(item.word, item.lang));
         card.querySelector('.practice-item-btn').addEventListener('click', () => {
           state.selectedWordId = item.id;
           renderTargetWordSelector();
@@ -776,7 +913,7 @@
           saveWordsToStorage();
           if (state.dailyWordId === item.id) initDailyWord(true);
           if (state.selectedWordId === item.id) {
-            state.selectedWordId = state.words[0]?.id || null;
+            state.selectedWordId = wordsOfLang()[0]?.id || null;
           }
           renderVocabList();
           renderTargetWordSelector();
@@ -811,6 +948,13 @@
 
     // 綁定所有事件
     function bindEvents() {
+      // 學習語言切換
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.lang !== state.currentLang) setLanguage(btn.dataset.lang);
+        });
+      });
+
       // 底部導覽
       document.querySelectorAll('.nav-btn').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -824,7 +968,7 @@
 
       document.getElementById('btnSpeakDaily').addEventListener('click', () => {
         const w = state.words.find(item => item.id === state.dailyWordId);
-        if (w) speakEnglish(w.word);
+        if (w) speak(w.word, w.lang);
       });
 
       document.getElementById('btnRevealMeaning').addEventListener('click', () => {
@@ -852,7 +996,7 @@
 
       document.getElementById('btnSpeakTarget').addEventListener('click', () => {
         const w = state.words.find(item => item.id === state.selectedWordId);
-        if (w) speakEnglish(w.word);
+        if (w) speak(w.word, w.lang);
       });
 
       document.getElementById('btnClearSentence').addEventListener('click', () => {
@@ -864,7 +1008,7 @@
 
       document.getElementById('btnSpeakCorrected').addEventListener('click', () => {
         const txt = document.getElementById('resCorrectedSentence').textContent;
-        speakEnglish(txt);
+        speak(txt, state.lastCorrection ? state.lastCorrection.lang : state.currentLang);
       });
 
       // 將批改後的造句存入單字筆記
@@ -890,16 +1034,17 @@
         const posInput = document.getElementById('newPosInput');
         const meaningInput = document.getElementById('newMeaningInput');
         const noteInput = document.getElementById('newNoteInput');
+        const readingInput = document.getElementById('newReadingInput');
 
         const wordVal = wordInput.value.trim();
         if (!wordVal) {
-          showToast('請先輸入英文單字喔！');
+          showToast(`請先輸入${LANGS[state.currentLang].name}單字喔！`);
           wordInput.focus();
           return;
         }
 
         // 檢查是否重複
-        const duplicate = state.words.find(w => w.word.toLowerCase() === wordVal.toLowerCase());
+        const duplicate = state.words.find(w => w.lang === state.currentLang && w.word.toLowerCase() === wordVal.toLowerCase());
         if (duplicate) {
           showToast(`「${wordVal}」已經在你的單字庫裡了！`);
           return;
@@ -907,7 +1052,9 @@
 
         const newObj = {
           id: 'w-' + Date.now(),
+          lang: state.currentLang,
           word: wordVal,
+          reading: state.currentLang === 'ja' ? readingInput.value.trim() : '',
           pos: posInput.value,
           meaning: meaningInput.value.trim(),
           note: noteInput.value.trim(),
@@ -926,6 +1073,7 @@
         posInput.value = '';
         meaningInput.value = '';
         noteInput.value = '';
+        readingInput.value = '';
 
         renderVocabList();
         renderTargetWordSelector();
@@ -1127,7 +1275,7 @@
       const skipped = parsed.length - words.length;
       const answer = await ask({
         title: `還原 ${words.length} 個單字？`,
-        body: `目前的 ${state.words.length} 個單字會被取代。系統會自動保留一份目前的資料，可在設定中復原。${skipped ? `\n\n有 ${skipped} 筆格式不正確的資料會略過。` : ''}`,
+        body: `目前所有語言共 ${state.words.length} 個單字會被取代。系統會自動保留一份目前的資料，可在設定中復原。${skipped ? `\n\n有 ${skipped} 筆格式不正確的資料會略過。` : ''}`,
         ok: '還原'
       });
       if (answer === 'ok') applyRestore(words);

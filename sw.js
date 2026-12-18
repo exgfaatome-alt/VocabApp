@@ -1,6 +1,6 @@
 // 離線快取：先用快取立即開啟，同時在背景更新，下次啟動即為新版。
-const CACHE = 'vocab-v2';
-const ASSETS = ['./', 'app.css', 'app.js', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'vocab-v3';
+const ASSETS = ['./', 'app.css?v=3', 'app.js?v=3', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
