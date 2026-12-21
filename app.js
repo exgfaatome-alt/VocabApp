@@ -4,7 +4,7 @@
      * 1. 本機單字資料庫管理 (localStorage)
      * 2. 每日一字智慧抽選 (每日固定一字 + 隨時再抽一字)
      * 3. Gemini API 智慧文法批改（含指數退避重試與離線基礎備援）
-     * 4. Web Speech API 英文、法文、日文朗讀
+     * 4. Web Speech API 英文、法文朗讀
      */
 
     const GEMINI_MODEL = 'gemini-3.5-flash-lite';
@@ -24,8 +24,7 @@
     // 可學習的語言
     const LANGS = {
       en: { name: '英文', speech: 'en-US', example: 'worthwhile' },
-      fr: { name: '法文', speech: 'fr-FR', example: 'flâner' },
-      ja: { name: '日文', speech: 'ja-JP', example: '懐かしい' }
+      fr: { name: '法文', speech: 'fr-FR', example: 'flâner' }
     };
 
     const PBKDF2_ITERATIONS = 600000;
@@ -83,17 +82,6 @@
         note: '名詞為 la flânerie；flâneur 指愛閒逛的人',
         createdAt: Date.now() - 50000,
         sentences: []
-      },
-      {
-        id: 'w-init-ja-1',
-        lang: 'ja',
-        word: '懐かしい',
-        reading: 'なつかしい',
-        pos: 'adj.',
-        meaning: '令人懷念的',
-        note: 'い形容詞；常用：懐かしいですね',
-        createdAt: Date.now() - 40000,
-        sentences: []
       }
     ];
 
@@ -104,7 +92,8 @@
       apiKey: '',
       lastCorrection: null,
       searchQuery: '',
-      currentLang: 'en'
+      currentLang: 'en',
+      editingId: null
     };
 
     // 輕量提示框
@@ -292,7 +281,7 @@
         ids.add(id);
         words.push({
           id,
-          lang: Object.hasOwn(LANGS, w.lang) ? w.lang : 'en',
+          lang: ['en', 'fr', 'ja'].includes(w.lang) ? w.lang : 'en', // 舊版日文單字保留在資料與備份中，但不再顯示
           word: text(w.word, 200).trim(),
           reading: text(w.reading, 200),
           pos: text(w.pos, 20),
@@ -360,6 +349,7 @@
 
       state.selectedWordId = null;
       state.dailyWordId = null;
+      state.editingId = null;
       state.lastCorrection = null;
       document.getElementById('correctionResultCard').classList.add('hidden');
 
@@ -372,7 +362,6 @@
       const wordInput = document.getElementById('newWordInput');
       wordInput.lang = lang;
       wordInput.placeholder = `輸入${info.name}單字或片語（例如：${info.example}）`;
-      document.getElementById('newReadingInput').classList.toggle('hidden', lang !== 'ja');
       document.getElementById('newWordTitle').textContent = `新增${info.name}單字`;
       document.getElementById('vocabListTitle').textContent = `我的${info.name}單字`;
 
@@ -513,10 +502,6 @@
       revealBtn.classList.remove('hidden');
       revealedBox.classList.add('hidden');
 
-      const readingEl = document.getElementById('dailyReading');
-      readingEl.classList.toggle('hidden', !(wordObj && wordObj.reading));
-      readingEl.textContent = wordObj ? wordObj.reading || '' : '';
-
       if (!wordObj) {
         wordEl.lang = 'zh-Hant';
         wordEl.textContent = '尚無單字';
@@ -552,7 +537,7 @@
       list.forEach(w => {
         const opt = document.createElement('option');
         opt.value = w.id;
-        opt.textContent = `${w.word}${w.reading ? `（${w.reading}）` : ''}${w.meaning ? ` — ${w.meaning}` : ''}`;
+        opt.textContent = `${w.word}${w.meaning ? ` — ${w.meaning}` : ''}`;
         if (w.id === state.selectedWordId) opt.selected = true;
         select.appendChild(opt);
       });
@@ -571,7 +556,6 @@
         return;
       }
       const parts = [];
-      if (w.reading) parts.push(w.reading);
       if (w.pos) parts.push(`[${w.pos}]`);
       if (w.meaning) parts.push(w.meaning);
       if (w.note) parts.push(`｜筆記：${w.note}`);
@@ -582,16 +566,16 @@
     async function evaluateSentenceWithGemini(targetWord, userSentence, apiKey) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
-      const systemPrompt = `你是一位親切、專業的台灣外語家教老師，教英文、法文與日文。請針對學生使用指定外語單字所寫的造句進行批改。
+      const systemPrompt = `你是一位親切、專業的台灣外語家教老師，教英文與法文。請針對學生使用指定外語單字所寫的造句進行批改。
 請嚴格以 JSON 格式回覆（不要加 markdown 標記），包含以下四個欄位：
 - "rating": 字串，簡短評級（例如："非常自然道地"、"文法正確，可更精煉"、"發現文法小錯誤"、"未正確使用目標單字"）
 - "evaluation": 字串，用繁體中文給予一句溫暖且明確的整體評價。
 - "corrected": 字串，修正後最自然、道地的目標語言句子，必須用目標語言書寫，不要翻譯成中文（若原句已完美，請保留原句或提供一個更道地的母語者說法）。
 - "explanation": 字串，用繁體中文條列說明修改的地方、文法觀念，以及目標單字在此語境下的細微語氣。
-法文請特別注意陰陽性、單複數配合、動詞變化與重音符號；日文請特別注意助詞、活用、敬語與自然度。`;
+法文請特別注意陰陽性、單複數配合、動詞變化與重音符號。`;
 
       const userQuery = `目標語言：${(LANGS[targetWord.lang] || LANGS.en).name}
-目標單字/片語：${targetWord.word}${targetWord.reading ? `（讀音：${targetWord.reading}）` : ''} ${targetWord.meaning ? `(${targetWord.meaning})` : ''}
+目標單字/片語：${targetWord.word} ${targetWord.meaning ? `(${targetWord.meaning})` : ''}
 學生的造句：${userSentence}`;
 
       const payload = {
@@ -642,22 +626,9 @@
     }
 
     // 離線基礎檢查（當使用者尚未設定 API Key 時的備援功能）
-    // 檢查句子是否用到目標單字（容許時態與活用變化）
+    // 檢查句子是否用到目標單字（容許時態變化）
     function containsTargetWord(targetWord, sentence) {
       const text = sentence.normalize('NFC').toLowerCase();
-
-      if (targetWord.lang === 'ja') {
-        return [targetWord.word, targetWord.reading].filter(Boolean).some(form => {
-          const f = form.normalize('NFC').replace(/[\s〜~～]/g, '');
-          if (!f) return false;
-          // 去掉詞尾變化的部分再比對（例：食べる→食べ、勉強する→勉強）
-          let stem = f;
-          if (f.length > 2 && f.endsWith('する')) stem = f.slice(0, -2);
-          else if (f.length > 1 && /[\u3041-\u309f]$/.test(f)) stem = f.slice(0, -1);
-          return text.includes(f) || text.includes(stem);
-        });
-      }
-
       const fillers = new Set(['one', 'ones', 'sth', 'sb', 'someone', 'something', 'qqch', 'qqn', 'se', 'quelque', 'chose', 'quelquun']);
       const tokens = targetWord.word.normalize('NFC').toLowerCase()
         .split(/[\s'’-]+/)
@@ -673,44 +644,37 @@
 
     // 離線基礎檢查（未設定 API Key 或連線失敗時的備援功能）
     function evaluateSentenceOffline(targetWord, userSentence) {
-      const lang = Object.hasOwn(LANGS, targetWord.lang) ? targetWord.lang : 'en';
+      const lang = targetWord.lang === 'fr' ? 'fr' : 'en';
       const cleanSentence = userSentence.trim();
       const issues = [];
       let corrected = cleanSentence;
 
-      if (lang === 'ja') {
-        if (!/[\u3040-\u30ff\u4e00-\u9fff]/.test(cleanSentence)) {
-          issues.push('• 句子中沒有日文字，請試著用日文書寫。');
-        }
-        if (corrected.length > 0 && !/[。！？!?」』）)…]$/.test(corrected)) {
-          issues.push('• 日文句尾記得加上「。」或「？」。');
-          corrected = corrected + '。';
-        }
-      } else {
-        // 1. 句首大寫
-        if (/^\p{Ll}/u.test(corrected)) {
-          issues.push('• 句子的第一個字母建議大寫。');
-          corrected = corrected.charAt(0).toUpperCase() + corrected.slice(1);
-        }
-        // 2. 句尾標點符號
-        if (corrected.length > 0 && !/[.!?…»"”)]$/.test(corrected)) {
-          issues.push('• 句尾記得加上標點符號（例如句號 . 或問號 ?）。');
-          corrected = corrected + '.';
-        }
-        // 3. 英文的「I」必須大寫
-        if (lang === 'en' && /\bi\b/.test(corrected)) {
-          issues.push('• 第一人稱代名詞「I」在任何位置都必須大寫。');
-          corrected = corrected.replace(/\bi\b/g, 'I');
-        }
+      // 1. 句首大寫
+      if (/^\p{Ll}/u.test(corrected)) {
+        issues.push('• 句子的第一個字母建議大寫。');
+        corrected = corrected.charAt(0).toUpperCase() + corrected.slice(1);
       }
 
+      // 2. 句尾標點符號
+      if (corrected.length > 0 && !/[.!?…»"”)]$/.test(corrected)) {
+        issues.push('• 句尾記得加上標點符號（例如句號 . 或問號 ?）。');
+        corrected = corrected + '.';
+      }
+
+      // 3. 英文的「I」必須大寫
+      if (lang === 'en' && /\bi\b/.test(corrected)) {
+        issues.push('• 第一人稱代名詞「I」在任何位置都必須大寫。');
+        corrected = corrected.replace(/\bi\b/g, 'I');
+      }
+
+      // 4. 是否用到目標單字
       if (!containsTargetWord(targetWord, cleanSentence)) {
-        issues.push(`• 句子中似乎沒有看到目標單字「${targetWord.word}」，請確認拼字或${lang === 'ja' ? '活用' : '時態'}變化。`);
+        issues.push(`• 句子中似乎沒有看到目標單字「${targetWord.word}」，請確認拼字或時態變化。`);
       }
 
       const rating = issues.length === 0 ? '基礎格式正確' : '發現幾處格式提醒';
       const evaluation = issues.length === 0
-        ? `句子有包含目標單字「${targetWord.word}」，且${lang === 'ja' ? '' : '大小寫與'}標點符號格式正確！`
+        ? `句子有包含目標單字「${targetWord.word}」，且大小寫與標點符號格式正確！`
         : '已完成離線基礎格式檢查，建議參考下方微調：';
 
       const explanation = issues.length > 0
@@ -826,7 +790,6 @@
         if (!query) return true;
         return (
           w.word.toLowerCase().includes(query) ||
-          (w.reading && w.reading.includes(query)) ||
           (w.meaning && w.meaning.toLowerCase().includes(query)) ||
           (w.note && w.note.toLowerCase().includes(query))
         );
@@ -845,6 +808,12 @@
       filtered.forEach(item => {
         const card = document.createElement('div');
         card.className = 'bg-white rounded-2xl p-4 border border-black/10 shadow-xs space-y-2.5';
+
+        if (item.id === state.editingId) {
+          renderEditCard(card, item);
+          container.appendChild(card);
+          return;
+        }
 
         const sentencesHtml = (item.sentences && item.sentences.length > 0)
           ? `
@@ -872,7 +841,6 @@
                   </svg>
                 </button>
               </div>
-              ${item.reading ? `<p lang="ja" class="text-[13px] text-[#666] mt-0.5">${escapeHtml(item.reading)}</p>` : ''}
               <p class="text-[14px] text-[#333] mt-0.5">${escapeHtml(item.meaning || '（未填寫中文解釋）')}</p>
               ${item.note ? `<p class="text-[12px] text-[#777] mt-1">📝 ${escapeHtml(item.note)}</p>` : ''}
             </div>
@@ -880,6 +848,11 @@
             <div class="flex items-center gap-1.5 shrink-0">
               <button class="practice-item-btn px-3 py-1.5 rounded-full bg-[#1E1E1E] text-white text-[11px] font-semibold active:scale-95 transition">
                 去造句
+              </button>
+              <button class="edit-item-btn p-1.5 rounded-full text-[#999] hover:text-[#1E1E1E] hover:bg-[#EFEFEF] transition" aria-label="編輯單字">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M9 13l6.232-6.232a2.5 2.5 0 113.536 3.536L12.536 16.5H9V13zM4 20h16" />
+                </svg>
               </button>
               <button class="delete-item-btn p-1.5 rounded-full text-[#999] hover:text-red-600 hover:bg-red-50 transition" aria-label="刪除單字">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -892,6 +865,10 @@
         `;
 
         card.querySelector('.speak-item-btn').addEventListener('click', () => speak(item.word, item.lang));
+        card.querySelector('.edit-item-btn').addEventListener('click', () => {
+          state.editingId = item.id;
+          renderVocabList();
+        });
         card.querySelector('.practice-item-btn').addEventListener('click', () => {
           state.selectedWordId = item.id;
           renderTargetWordSelector();
@@ -922,6 +899,87 @@
 
         container.appendChild(card);
       });
+    }
+
+    // 編輯單字與已儲存造句
+    function renderEditCard(card, item) {
+      const field = 'w-full bg-white rounded-xl px-3 py-2 text-[#1E1E1E] border border-black/10 outline-none focus:ring-2 focus:ring-[#1E1E1E]';
+      const posOptions = [...document.getElementById('newPosInput').options].map(o => [o.value, o.value ? o.textContent : '詞性']);
+      if (item.pos && !posOptions.some(([v]) => v === item.pos)) posOptions.push([item.pos, item.pos]);
+
+      const sentencesHtml = item.sentences.length === 0 ? '' : `
+        <p class="text-[11px] font-semibold text-[#888] pt-1">已儲存造句（${item.sentences.length}）</p>
+        ${item.sentences.map((s, i) => `
+          <div class="flex gap-2 items-start" data-sentence="${i}">
+            <textarea rows="2" maxlength="4000" aria-label="造句 ${i + 1}" lang="${item.lang}" class="${field} flex-1 min-w-0 resize-none leading-relaxed">${escapeHtml(s.corrected)}</textarea>
+            <button type="button" class="remove-sentence-btn shrink-0 px-2.5 py-2 rounded-xl bg-red-50 text-red-600 text-[12px] font-semibold active:scale-95 transition">刪除</button>
+          </div>
+        `).join('')}`;
+
+      card.innerHTML = `
+        <div class="space-y-2">
+          <p class="text-[12px] font-semibold text-[#555]">編輯單字</p>
+          <input data-field="word" type="text" maxlength="200" aria-label="單字" lang="${item.lang}" value="${escapeHtml(item.word)}" autocomplete="off" class="${field} font-semibold" />
+          <div class="grid grid-cols-3 gap-2">
+            <select data-field="pos" aria-label="詞性" class="${field} col-span-1 px-2">
+              ${posOptions.map(([v, t]) => `<option value="${escapeHtml(v)}"${v === item.pos ? ' selected' : ''}>${escapeHtml(t)}</option>`).join('')}
+            </select>
+            <input data-field="meaning" type="text" maxlength="1000" aria-label="中文意思" placeholder="中文意思" value="${escapeHtml(item.meaning)}" class="${field} col-span-2" />
+          </div>
+          <input data-field="note" type="text" maxlength="2000" aria-label="補充筆記" placeholder="補充筆記或搭配詞" value="${escapeHtml(item.note)}" class="${field}" />
+          ${sentencesHtml}
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button type="button" class="cancel-edit-btn py-2.5 rounded-xl bg-[#EFEFEF] text-[#1E1E1E] text-[13px] font-semibold active:scale-[0.98] transition">取消</button>
+            <button type="button" class="save-edit-btn py-2.5 rounded-xl bg-[#1E1E1E] text-white text-[13px] font-semibold active:scale-[0.98] transition">儲存修改</button>
+          </div>
+        </div>
+      `;
+
+      // 刪除的造句在按「儲存修改」後才真正移除，按「取消」可放棄
+      card.querySelectorAll('.remove-sentence-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const row = btn.closest('[data-sentence]');
+          row.querySelector('textarea').value = '';
+          row.classList.add('hidden');
+        });
+      });
+
+      card.querySelector('.cancel-edit-btn').addEventListener('click', () => {
+        state.editingId = null;
+        renderVocabList();
+      });
+
+      card.querySelector('.save-edit-btn').addEventListener('click', () => {
+        const get = name => card.querySelector(`[data-field="${name}"]`).value.trim();
+        const word = get('word');
+        if (!word) {
+          showToast('單字不能空白');
+          return;
+        }
+        const duplicate = state.words.some(w => w.id !== item.id && w.lang === item.lang && w.word.toLowerCase() === word.toLowerCase());
+        if (duplicate) {
+          showToast(`「${word}」已經在你的單字庫裡了！`);
+          return;
+        }
+
+        // 清空內容的造句視為刪除；原本就正確的句子，原句跟著修改
+        const sentences = [];
+        item.sentences.forEach((s, i) => {
+          const text = card.querySelector(`[data-sentence="${i}"] textarea`).value.trim();
+          if (!text) return;
+          sentences.push({ ...s, original: s.original === s.corrected ? text : s.original, corrected: text });
+        });
+
+        Object.assign(item, { word, pos: get('pos'), meaning: get('meaning'), note: get('note'), sentences });
+        state.editingId = null;
+        saveWordsToStorage();
+        renderVocabList();
+        renderTargetWordSelector();
+        renderDailyCard();
+        showToast('已儲存修改');
+      });
+
+      card.scrollIntoView({ block: 'nearest' });
     }
 
     function escapeHtml(str) {
@@ -1034,7 +1092,6 @@
         const posInput = document.getElementById('newPosInput');
         const meaningInput = document.getElementById('newMeaningInput');
         const noteInput = document.getElementById('newNoteInput');
-        const readingInput = document.getElementById('newReadingInput');
 
         const wordVal = wordInput.value.trim();
         if (!wordVal) {
@@ -1054,7 +1111,6 @@
           id: 'w-' + Date.now(),
           lang: state.currentLang,
           word: wordVal,
-          reading: state.currentLang === 'ja' ? readingInput.value.trim() : '',
           pos: posInput.value,
           meaning: meaningInput.value.trim(),
           note: noteInput.value.trim(),
@@ -1073,7 +1129,6 @@
         posInput.value = '';
         meaningInput.value = '';
         noteInput.value = '';
-        readingInput.value = '';
 
         renderVocabList();
         renderTargetWordSelector();

@@ -2,7 +2,7 @@
   "id": "./",
   "name": "外語單字本",
   "short_name": "外語單字本",
-  "description": "英文、法文、日文的每日一字、造句練習與 AI 批改",
+  "description": "英文、法文的每日一字、造句練習與 AI 批改",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",
