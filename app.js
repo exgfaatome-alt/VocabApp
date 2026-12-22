@@ -362,6 +362,7 @@
       const wordInput = document.getElementById('newWordInput');
       wordInput.lang = lang;
       wordInput.placeholder = `輸入${info.name}單字或片語（例如：${info.example}）`;
+      updateDupHint();
       document.getElementById('newWordTitle').textContent = `新增${info.name}單字`;
       document.getElementById('vocabListTitle').textContent = `我的${info.name}單字`;
 
@@ -707,6 +708,7 @@
 
       const mode = await prepareAi();
       if (mode === 'cancel') return;
+      resetSaveSentenceButton(false);
 
       const btn = document.getElementById('btnCheckSentence');
       const btnText = document.getElementById('btnCheckText');
@@ -949,17 +951,25 @@
         renderVocabList();
       });
 
-      card.querySelector('.save-edit-btn').addEventListener('click', () => {
+      card.querySelector('.save-edit-btn').addEventListener('click', async () => {
         const get = name => card.querySelector(`[data-field="${name}"]`).value.trim();
         const word = get('word');
         if (!word) {
           showToast('單字不能空白');
           return;
         }
-        const duplicate = state.words.some(w => w.id !== item.id && w.lang === item.lang && w.word.toLowerCase() === word.toLowerCase());
-        if (duplicate) {
-          showToast(`「${word}」已經在你的單字庫裡了！`);
+        const dup = findDuplicate(word, item.lang, item.id);
+        if (dup.exact) {
+          showToast(`「${dup.exact.word}」已經在你的單字庫裡了！`);
           return;
+        }
+        if (dup.similar && wordKey(word) !== wordKey(item.word)) {
+          const answer = await ask({
+            title: '可能是重複的單字',
+            body: `單字庫裡已有「${dup.similar.word}」，跟「${word}」只差在重音符號、標點或單複數。\n\n確定要改成這個字嗎？`,
+            ok: '仍要儲存'
+          });
+          if (answer !== 'ok') return;
         }
 
         // 清空內容的造句視為刪除；原本就正確的句子，原句跟著修改
@@ -970,16 +980,117 @@
           sentences.push({ ...s, original: s.original === s.corrected ? text : s.original, corrected: text });
         });
 
-        Object.assign(item, { word, pos: get('pos'), meaning: get('meaning'), note: get('note'), sentences });
+        const unique = dedupeSentences(sentences);
+        Object.assign(item, { word, pos: get('pos'), meaning: get('meaning'), note: get('note'), sentences: unique.list });
         state.editingId = null;
         saveWordsToStorage();
         renderVocabList();
         renderTargetWordSelector();
         renderDailyCard();
-        showToast('已儲存修改');
+        showToast(unique.removed ? `已儲存修改，並移除 ${unique.removed} 句重複的造句` : '已儲存修改');
       });
 
       card.scrollIntoView({ block: 'nearest' });
+    }
+
+    // ==================== 防止重複輸入（離線即時檢查） ====================
+    // 嚴格比對：忽略大小寫、多餘空白、彎引號與結尾標點
+    function wordKey(text) {
+      return String(text).normalize('NFC').toLowerCase()
+        .replace(/[’‘`´]/g, "'")
+        .replace(/\s+/g, ' ')
+        .replace(/[\s.,;:!?。…]+$/u, '')
+        .trim();
+    }
+
+    // 寬鬆比對：再忽略重音符號、撇號、連字號與單複數（s / x）
+    function looseKey(text) {
+      return wordKey(text).normalize('NFD').replace(/\p{M}/gu, '')
+        .replace(/'/g, '')
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .trim()
+        .split(' ')
+        .map(t => (t.length > 3 && /[sx]$/.test(t) && !t.endsWith('ss') ? t.slice(0, -1) : t))
+        .join(' ');
+    }
+
+    // 回傳同語言中完全相同（exact）或很相似（similar）的單字
+    function findDuplicate(text, lang, exceptId = null) {
+      const result = { exact: null, similar: null };
+      if (!wordKey(text)) return result;
+      const strict = wordKey(text);
+      const loose = looseKey(text);
+      for (const w of state.words) {
+        if (w.id === exceptId || w.lang !== lang) continue;
+        if (wordKey(w.word) === strict) return { exact: w, similar: null };
+        if (!result.similar && loose && looseKey(w.word) === loose) result.similar = w;
+      }
+      return result;
+    }
+
+    // 新增表單：邊輸入邊提示
+    function updateDupHint() {
+      const value = document.getElementById('newWordInput').value;
+      const dup = findDuplicate(value, state.currentLang);
+      const hint = document.getElementById('dupHint');
+      const text = document.getElementById('dupHintText');
+      const match = dup.exact || dup.similar;
+      hint.classList.toggle('hidden', !match);
+      hint.classList.toggle('flex', !!match);
+      if (!match) return;
+      hint.dataset.wordId = match.id;
+      text.className = `text-[12px] font-medium leading-snug ${dup.exact ? 'text-red-600' : 'text-amber-700'}`;
+      text.textContent = dup.exact
+        ? `⚠ 「${match.word}」已經在單字庫裡了`
+        : `⚠ 類似的單字已存在：「${match.word}」`;
+    }
+
+    // 打開某個單字的編輯畫面
+    function openEditor(wordId) {
+      state.editingId = wordId;
+      state.searchQuery = '';
+      document.getElementById('searchVocabInput').value = '';
+      renderVocabList();
+    }
+
+    // 合併同語言的重複單字（用於還原備份）
+    function mergeDuplicates(list) {
+      const byKey = new Map();
+      const words = [];
+      let merged = 0;
+      list.forEach(w => {
+        const key = `${w.lang}|${wordKey(w.word)}`;
+        const first = byKey.get(key);
+        if (!first) {
+          byKey.set(key, w);
+          words.push(w);
+          return;
+        }
+        merged++;
+        first.pos = first.pos || w.pos;
+        first.meaning = first.meaning || w.meaning;
+        first.note = first.note || w.note;
+        first.sentences = dedupeSentences([...first.sentences, ...w.sentences]).list;
+      });
+      return { words, merged };
+    }
+
+    // 移除內容相同的造句（保留較前面的一句）
+    function dedupeSentences(sentences) {
+      const seen = new Set();
+      const list = sentences.filter(s => {
+        const key = wordKey(s.corrected);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      return { list, removed: sentences.length - list.length };
+    }
+
+    function resetSaveSentenceButton(saved = false) {
+      const btn = document.getElementById('btnSaveSentenceToWord');
+      btn.textContent = saved ? '✓ 已存入' : '+ 存入單字筆記';
+      btn.classList.toggle('opacity-60', saved);
     }
 
     function escapeHtml(str) {
@@ -1076,6 +1187,12 @@
         if (!wordObj) return;
 
         if (!wordObj.sentences) wordObj.sentences = [];
+        const key = wordKey(state.lastCorrection.corrected);
+        if (wordObj.sentences.some(s => wordKey(s.corrected) === key)) {
+          resetSaveSentenceButton(true);
+          showToast(`這句已經存在「${wordObj.word}」裡了`);
+          return;
+        }
         wordObj.sentences.unshift({
           original: state.lastCorrection.original,
           corrected: state.lastCorrection.corrected,
@@ -1083,11 +1200,12 @@
           date: state.lastCorrection.date
         });
         saveWordsToStorage();
+        resetSaveSentenceButton(true);
         showToast(`已將造句存入「${wordObj.word}」的單字紀錄！`);
       });
 
       // 新增單字到資料庫
-      document.getElementById('btnAddWord').addEventListener('click', () => {
+      document.getElementById('btnAddWord').addEventListener('click', async () => {
         const wordInput = document.getElementById('newWordInput');
         const posInput = document.getElementById('newPosInput');
         const meaningInput = document.getElementById('newMeaningInput');
@@ -1100,11 +1218,23 @@
           return;
         }
 
-        // 檢查是否重複
-        const duplicate = state.words.find(w => w.lang === state.currentLang && w.word.toLowerCase() === wordVal.toLowerCase());
-        if (duplicate) {
-          showToast(`「${wordVal}」已經在你的單字庫裡了！`);
+        // 檢查是否重複（離線即時比對）
+        const dup = findDuplicate(wordVal, state.currentLang);
+        if (dup.exact) {
+          showToast(`「${dup.exact.word}」已經在你的單字庫裡了！`);
+          updateDupHint();
           return;
+        }
+        if (dup.similar) {
+          const answer = await ask({
+            title: '可能是重複的單字',
+            body: `單字庫裡已有「${dup.similar.word}」，跟「${wordVal}」只差在重音符號、標點或單複數。\n\n確定要另外新增嗎？`,
+            ok: '仍要新增',
+            alt: '編輯原本的單字'
+          });
+          if (answer === 'alt') openEditor(dup.similar.id);
+          if (answer !== 'ok') return;
+          if (findDuplicate(wordVal, state.currentLang).exact) return; // 等待確認期間已新增過
         }
 
         const newObj = {
@@ -1129,10 +1259,18 @@
         posInput.value = '';
         meaningInput.value = '';
         noteInput.value = '';
+        updateDupHint();
 
         renderVocabList();
         renderTargetWordSelector();
         showToast(`已儲存單字「${newObj.word}」！`);
+      });
+
+      // 邊輸入邊檢查重複
+      document.getElementById('newWordInput').addEventListener('input', updateDupHint);
+      document.getElementById('dupHintEdit').addEventListener('click', () => {
+        const id = document.getElementById('dupHint').dataset.wordId;
+        if (id) openEditor(id);
       });
 
       // 搜尋單字庫
@@ -1322,15 +1460,15 @@
         showToast('備份內容過大，無法還原');
         return;
       }
-      const words = Array.isArray(parsed) ? sanitizeWords(parsed) : [];
+      const { words, merged } = mergeDuplicates(Array.isArray(parsed) ? sanitizeWords(parsed) : []);
       if (words.length === 0) {
         showToast('找不到可還原的單字，請確認備份內容');
         return;
       }
-      const skipped = parsed.length - words.length;
+      const skipped = parsed.length - words.length - merged;
       const answer = await ask({
         title: `還原 ${words.length} 個單字？`,
-        body: `目前所有語言共 ${state.words.length} 個單字會被取代。系統會自動保留一份目前的資料，可在設定中復原。${skipped ? `\n\n有 ${skipped} 筆格式不正確的資料會略過。` : ''}`,
+        body: `目前所有語言共 ${state.words.length} 個單字會被取代。系統會自動保留一份目前的資料，可在設定中復原。${skipped ? `\n\n有 ${skipped} 筆格式不正確的資料會略過。` : ''}${merged ? `\n\n有 ${merged} 個重複的單字已合併。` : ''}`,
         ok: '還原'
       });
       if (answer === 'ok') applyRestore(words);
