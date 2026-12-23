@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
 
-  <link rel="stylesheet" href="app.css?v=5" />
+  <link rel="stylesheet" href="app.css?v=6" />
 </head>
 <body class="bg-[#FAFAFA] text-[#1E1E1E] min-h-screen flex flex-col">
 
@@ -275,6 +275,9 @@
 
   </main>
 
+  <!-- 季節小動畫（不攔截點擊，位於導覽列與彈窗之下） -->
+  <canvas id="seasonCanvas" aria-hidden="true" class="hidden fixed inset-0 z-20 pointer-events-none w-full h-full"></canvas>
+
   <!-- 底部 iOS 分頁導覽列 -->
   <nav class="fixed bottom-0 left-0 right-0 z-30 bg-[#FAFAFA]/95 backdrop-blur-md border-t border-black/10 footer-safe pt-2 px-4">
     <div class="max-w-md mx-auto grid grid-cols-2 gap-2">
@@ -333,6 +336,20 @@
         <button id="btnClearKey" class="hidden w-full py-2.5 rounded-xl bg-white border border-black/10 text-red-600 text-[13px] font-semibold active:scale-[0.98] transition">
           清除金鑰
         </button>
+      </div>
+
+      <!-- 季節小動畫 -->
+      <div class="bg-[#EFEFEF] rounded-2xl p-3.5 space-y-2">
+        <label for="seasonSelect" class="block text-[13px] font-semibold text-[#1E1E1E]">季節小動畫</label>
+        <p class="text-[12px] text-[#666] leading-relaxed">自動模式：冬天下雪、春天飄櫻花、夏天有光塵、秋天下雨。若裝置開啟「減少動態效果」，自動模式不播放。</p>
+        <select id="seasonSelect" class="w-full bg-white rounded-xl px-3 py-2 text-[#1E1E1E] border border-black/10 outline-none">
+          <option value="auto">自動（依季節）</option>
+          <option value="snow">❄️ 雪</option>
+          <option value="sakura">🌸 櫻花</option>
+          <option value="dust">✨ 光塵</option>
+          <option value="rain">🌧️ 雨</option>
+          <option value="off">關閉</option>
+        </select>
       </div>
 
       <!-- 單字庫匯出與匯入備份 -->
@@ -421,6 +438,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

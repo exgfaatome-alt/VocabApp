@@ -14,6 +14,7 @@
       DAILY: 'my_vocab_coach_daily_v1',
       API_KEY: 'my_vocab_coach_gemini_key_v1', // 舊版明文金鑰，僅用於遷移
       LANG: 'my_vocab_coach_lang_v1',
+      SEASON: 'my_vocab_coach_season_v1',
       API_KEY_ENC: 'my_vocab_coach_gemini_key_enc_v1',
       AI_CONSENT: 'my_vocab_coach_ai_consent_v1',
       BACKUP: 'my_vocab_coach_backup_v1',
@@ -1506,6 +1507,232 @@
       if (usable) button.textContent = `復原還原前的資料（${saved.words.length} 字，${saved.date}）`;
     }
 
+    // ==================== 季節小動畫 ====================
+    const Season = (() => {
+      const canvas = document.getElementById('seasonCanvas');
+      const ctx = canvas.getContext('2d');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const TAU = Math.PI * 2;
+      const rand = (a, b) => a + Math.random() * (b - a);
+      let setting = 'auto';
+      let kind = 'off';
+      let effect = null;
+      let parts = [];
+      let raf = 0;
+      let lastDraw = 0;
+      let w = 0;
+      let h = 0;
+
+      const EFFECTS = {
+        // 雪：淡藍灰色雪花，緩慢左右飄動
+        snow: {
+          base: 34,
+          make(p, initial) {
+            p.x = rand(0, w);
+            p.y = initial ? rand(-10, h) : rand(-30, -5);
+            p.r = rand(1.2, 3.2);
+            p.vy = rand(16, 34) * (0.6 + p.r / 4);
+            p.phase = rand(0, TAU);
+            p.sway = rand(8, 22);
+            p.alpha = rand(0.45, 0.85);
+          },
+          step(p, dt, t) {
+            p.y += p.vy * dt;
+            p.drawX = p.x + Math.sin(t * 0.8 + p.phase) * p.sway;
+            return p.y < h + 10;
+          },
+          draw(p) {
+            ctx.globalAlpha = p.alpha;
+            ctx.fillStyle = '#B9CBDE';
+            ctx.beginPath();
+            ctx.arc(p.drawX, p.y, p.r, 0, TAU);
+            ctx.fill();
+          }
+        },
+
+        // 櫻花：粉紅花瓣邊旋轉邊翻面飄落
+        sakura: {
+          base: 16,
+          make(p, initial) {
+            p.x = rand(-40, w);
+            p.y = initial ? rand(-20, h) : rand(-40, -10);
+            p.size = rand(4.5, 8);
+            p.vy = rand(22, 40);
+            p.vx = rand(8, 26);
+            p.rot = rand(0, TAU);
+            p.vr = rand(-1.4, 1.4);
+            p.phase = rand(0, TAU);
+            p.color = Math.random() < 0.5 ? '#F4B3C6' : '#F9CCD8';
+          },
+          step(p, dt, t) {
+            p.x += (p.vx + Math.sin(t * 1.1 + p.phase) * 14) * dt;
+            p.y += p.vy * dt;
+            p.rot += p.vr * dt;
+            p.flip = Math.cos(t * 2 + p.phase);
+            return p.y < h + 20 && p.x < w + 30;
+          },
+          draw(p) {
+            const s = p.size;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.scale(0.35 + 0.65 * Math.abs(p.flip), 1);
+            ctx.globalAlpha = 0.85;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.moveTo(0, -s);
+            ctx.quadraticCurveTo(s * 0.9, -s * 0.2, 0, s);
+            ctx.quadraticCurveTo(-s * 0.9, -s * 0.2, 0, -s);
+            ctx.fill();
+            ctx.restore();
+          }
+        },
+
+        // 光塵：金色微粒在陽光中慢慢漂浮、閃爍
+        dust: {
+          base: 28,
+          make(p, initial) {
+            p.x = rand(0, w);
+            p.y = initial ? rand(0, h) : h + 10;
+            p.r = rand(0.8, 2.1);
+            p.vx = rand(-6, 6);
+            p.vy = rand(-9, -2);
+            p.phase = rand(0, TAU);
+          },
+          step(p, dt, t) {
+            p.x += (p.vx + Math.sin(t * 0.5 + p.phase) * 5) * dt;
+            p.y += p.vy * dt;
+            if (p.x < -10) p.x = w + 10;
+            if (p.x > w + 10) p.x = -10;
+            p.alpha = 0.2 + 0.4 * (0.5 + 0.5 * Math.sin(t * 1.3 + p.phase));
+            return p.y > -10;
+          },
+          draw(p) {
+            ctx.fillStyle = '#E0B45C';
+            ctx.globalAlpha = p.alpha * 0.25;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * 3, 0, TAU);
+            ctx.fill();
+            ctx.globalAlpha = p.alpha;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, TAU);
+            ctx.fill();
+          }
+        },
+
+        // 雨：細長斜線快速落下
+        rain: {
+          base: 40,
+          make(p, initial) {
+            p.x = rand(-60, w);
+            p.y = initial ? rand(-20, h) : rand(-60, -10);
+            p.len = rand(10, 18);
+            p.vy = rand(420, 620);
+            p.vx = p.vy * 0.15;
+            p.alpha = rand(0.22, 0.42);
+          },
+          step(p, dt) {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            return p.y < h + 20;
+          },
+          draw(p) {
+            const k = p.len / p.vy;
+            ctx.globalAlpha = p.alpha;
+            ctx.strokeStyle = '#94AAC0';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p.x - p.vx * k, p.y - p.len);
+            ctx.stroke();
+          }
+        }
+      };
+
+      // 依目前月份決定季節（北半球）
+      function seasonForDate(d = new Date()) {
+        const m = d.getMonth();
+        if (m === 11 || m <= 1) return 'snow';
+        if (m <= 4) return 'sakura';
+        if (m <= 7) return 'dust';
+        return 'rain';
+      }
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = window.innerWidth;
+        h = window.innerHeight;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      // 約 40 fps 已足夠流暢，也較省電
+      function loop(now) {
+        raf = requestAnimationFrame(loop);
+        if (now - lastDraw < 24) return;
+        const dt = Math.min(0.05, (now - lastDraw) / 1000);
+        lastDraw = now;
+        const t = now / 1000;
+        ctx.clearRect(0, 0, w, h);
+        for (const p of parts) {
+          if (!effect.step(p, dt, t)) {
+            effect.make(p, false);
+            effect.step(p, 0, t);
+          }
+          effect.draw(p);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function start() {
+        cancelAnimationFrame(raf);
+        kind = setting === 'auto' ? (reduceMotion.matches ? 'off' : seasonForDate()) : setting;
+        effect = EFFECTS[kind] || null;
+        canvas.classList.toggle('hidden', !effect);
+        if (!effect) {
+          parts = [];
+          return;
+        }
+        resize();
+        const scale = Math.min(2, Math.max(0.6, (w * h) / (390 * 844)));
+        parts = Array.from({ length: Math.round(effect.base * scale) }, () => {
+          const p = {};
+          effect.make(p, true);
+          effect.step(p, 0, 0);
+          return p;
+        });
+        lastDraw = performance.now();
+        raf = requestAnimationFrame(loop);
+      }
+
+      function set(value) {
+        setting = EFFECTS[value] || value === 'off' ? value : 'auto';
+        try {
+          localStorage.setItem(STORAGE_KEYS.SEASON, setting);
+        } catch (e) {}
+        document.getElementById('seasonSelect').value = setting;
+        start();
+      }
+
+      function init() {
+        set(localStorage.getItem(STORAGE_KEYS.SEASON) || 'auto');
+        document.getElementById('seasonSelect').addEventListener('change', (e) => set(e.target.value));
+        let resizeTimer = 0;
+        window.addEventListener('resize', () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(start, 200);
+        });
+        reduceMotion.addEventListener('change', start);
+        // 換季時（例如 App 隔夜常駐）自動切換
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && setting === 'auto' && kind !== (reduceMotion.matches ? 'off' : seasonForDate())) start();
+        });
+      }
+
+      return { init, current: () => kind };
+    })();
+
     // 啟動程式
     window.addEventListener('DOMContentLoaded', () => {
       loadAppState();
@@ -1514,6 +1741,7 @@
       renderVocabList();
       renderUndoRestore();
       bindEvents();
+      Season.init();
 
       // 離線使用與持久儲存
       if ('serviceWorker' in navigator && window.isSecureContext) {
